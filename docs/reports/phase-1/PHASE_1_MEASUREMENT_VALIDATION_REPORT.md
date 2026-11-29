@@ -157,14 +157,14 @@ Evaluated using `backend/scripts/run_measurement_comparison.py`:
 
 ## 9. Automated Test Suite Results
 Executed via `pytest backend/tests -v`:
-- **Total Tests Collected:** 23
-- **Passed:** 23 (100%)
+- **Total Tests Collected:** 29
+- **Passed:** 29 (100%)
 - **Failed:** 0
-- **Duration:** 10.22 s
+- **Duration:** 10.07 s
 - **Coverage Summary:**
   - `test_monitoring.py`: 4 tests (Hardware detection, CPU monitor, Memory monitor, GPU fallback).
-  - `test_processes.py`: 4 tests (Process discovery, PID lookup, Multi-root manager, PID reuse).
-  - `test_attribution.py`: 8 tests (CPU allocator, RAM allocator, GPU allocator, edge cases, clamping, synthesis).
+  - `test_processes.py`: 8 tests (Process discovery, PID lookup, Multi-root manager, PID reuse, Baseline CPU subtraction, Synchronous sampler, Dynamic root addition without spike, Remove root).
+  - `test_attribution.py`: 10 tests (CPU allocator, RAM allocator, GPU allocator, edge cases, clamping, synthesis, unsupported energy handling, unavailable status).
   - `test_carbon.py`: 4 tests (Regional databases, global fallback, custom intensity, emissions math).
   - `test_measurement_adapters.py`: 3 tests (Adapter factory, double start guard, mutex stop).
   - `test_pipeline.py`: 1 integration test (Full sampling -> attribution -> JSON/CSV/MD export).

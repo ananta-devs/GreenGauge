@@ -16,6 +16,8 @@ class MemberProcessRecord(BaseModel):
     last_seen: float
     has_exited: bool = False
     exit_time: Optional[float] = None
+    baseline_cpu_user_sec: float = 0.0
+    baseline_cpu_sys_sec: float = 0.0
     accumulated_cpu_user_sec: float = 0.0
     accumulated_cpu_sys_sec: float = 0.0
     last_known_rss_bytes: int = 0
@@ -27,7 +29,9 @@ class MemberProcessRecord(BaseModel):
 
     @property
     def total_cpu_sec(self) -> float:
-        return self.accumulated_cpu_user_sec + self.accumulated_cpu_sys_sec
+        user_delta = max(0.0, self.accumulated_cpu_user_sec - self.baseline_cpu_user_sec)
+        sys_delta = max(0.0, self.accumulated_cpu_sys_sec - self.baseline_cpu_sys_sec)
+        return user_delta + sys_delta
 
 
 class TaskMembershipManager:
@@ -49,6 +53,10 @@ class TaskMembershipManager:
             try:
                 p = psutil.Process(r_pid)
                 identity = (p.pid, p.create_time())
+                cpu_times = p.cpu_times()
+                base_user = float(cpu_times.user)
+                base_sys = float(cpu_times.system)
+                mem_info = p.memory_info()
                 self._root_identities.add(identity)
                 self._members[identity] = MemberProcessRecord(
                     pid=p.pid,
@@ -58,6 +66,12 @@ class TaskMembershipManager:
                     is_root=True,
                     first_seen=now,
                     last_seen=now,
+                    baseline_cpu_user_sec=base_user,
+                    baseline_cpu_sys_sec=base_sys,
+                    accumulated_cpu_user_sec=base_user,
+                    accumulated_cpu_sys_sec=base_sys,
+                    last_known_rss_bytes=mem_info.rss,
+                    peak_rss_bytes=mem_info.rss,
                 )
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
@@ -81,6 +95,10 @@ class TaskMembershipManager:
             identity = (p.pid, p.create_time())
             if identity not in self._members:
                 now = time.time()
+                cpu_times = p.cpu_times()
+                base_user = float(cpu_times.user)
+                base_sys = float(cpu_times.system)
+                mem_info = p.memory_info()
                 self._root_identities.add(identity)
                 self._members[identity] = MemberProcessRecord(
                     pid=p.pid,
@@ -90,6 +108,12 @@ class TaskMembershipManager:
                     is_root=True,
                     first_seen=now,
                     last_seen=now,
+                    baseline_cpu_user_sec=base_user,
+                    baseline_cpu_sys_sec=base_sys,
+                    accumulated_cpu_user_sec=base_user,
+                    accumulated_cpu_sys_sec=base_sys,
+                    last_known_rss_bytes=mem_info.rss,
+                    peak_rss_bytes=mem_info.rss,
                 )
                 return True
         except (psutil.NoSuchProcess, psutil.AccessDenied):
@@ -136,6 +160,10 @@ class TaskMembershipManager:
                         try:
                             c_identity = (child.pid, child.create_time())
                             if c_identity not in self._members:
+                                c_cpu = child.cpu_times()
+                                c_base_user = float(c_cpu.user)
+                                c_base_sys = float(c_cpu.system)
+                                c_mem = child.memory_info()
                                 self._members[c_identity] = MemberProcessRecord(
                                     pid=child.pid,
                                     ppid=child.ppid(),
@@ -144,6 +172,12 @@ class TaskMembershipManager:
                                     is_root=False,
                                     first_seen=now,
                                     last_seen=now,
+                                    baseline_cpu_user_sec=c_base_user,
+                                    baseline_cpu_sys_sec=c_base_sys,
+                                    accumulated_cpu_user_sec=c_base_user,
+                                    accumulated_cpu_sys_sec=c_base_sys,
+                                    last_known_rss_bytes=c_mem.rss,
+                                    peak_rss_bytes=c_mem.rss,
                                 )
                         except (psutil.NoSuchProcess, psutil.AccessDenied):
                             continue

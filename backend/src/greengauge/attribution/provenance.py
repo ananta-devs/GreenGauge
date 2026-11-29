@@ -17,6 +17,7 @@ class CompletenessStatus(str, Enum):
     COMPLETE = "COMPLETE"
     PARTIAL_CPU_ONLY = "PARTIAL_CPU_ONLY"
     ESTIMATED_MODEL = "ESTIMATED_MODEL"
+    UNAVAILABLE = "UNAVAILABLE"
 
 
 class ComponentAttribution(BaseModel):

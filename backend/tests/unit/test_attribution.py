@@ -144,3 +144,35 @@ def test_attribution_engine_synthesis():
     assert summary.total_attributed_energy_kwh > 0.0
     assert summary.total_attributed_co2e_g > 0.0
     assert summary.completeness in (CompletenessStatus.COMPLETE, CompletenessStatus.PARTIAL_CPU_ONLY)
+
+
+def test_cpu_allocator_unsupported_energy():
+    comp = CPUAllocator.allocate(
+        task_cpu_sec=5.0, host_cpu_sec=20.0, host_cpu_energy_kwh=0.0, engine_name="codecarbon"
+    )
+    assert comp.allocation_ratio == 0.25
+    assert comp.attributed_energy_kwh == 0.0
+    assert comp.epistemic_class == EpistemicClass.UNSUPPORTED
+    assert comp.is_included_in_task_total is False
+
+
+def test_attribution_engine_unavailable():
+    engine_res = RawEngineResult(
+        engine_name="codecarbon",
+        session_id="test_sess_zero",
+        tracking_mode="machine",
+        duration_seconds=5.0,
+        cpu_energy_kwh=0.0,
+        ram_energy_kwh=0.0,
+        gpu_energy_kwh=0.0,
+        total_energy_kwh=0.0,
+        co2_emissions_kg=0.0,
+    )
+    summary = TaskAttributionEngine.attribute(
+        session_id="test_sess_zero",
+        engine_result=engine_res,
+        observations=[],
+        has_discrete_gpu=False,
+    )
+    assert summary.completeness == CompletenessStatus.UNAVAILABLE
+    assert summary.total_attributed_energy_kwh == 0.0

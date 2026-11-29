@@ -88,10 +88,12 @@ class ProcessSampler:
 
         # 4. Calculate task CPU & memory totals
         task_user_sec = sum(
-            m.accumulated_cpu_user_sec for m in self.membership_manager.members.values()
+            max(0.0, m.accumulated_cpu_user_sec - m.baseline_cpu_user_sec)
+            for m in self.membership_manager.members.values()
         )
         task_sys_sec = sum(
-            m.accumulated_cpu_sys_sec for m in self.membership_manager.members.values()
+            max(0.0, m.accumulated_cpu_sys_sec - m.baseline_cpu_sys_sec)
+            for m in self.membership_manager.members.values()
         )
         task_total_cpu = task_user_sec + task_sys_sec
 

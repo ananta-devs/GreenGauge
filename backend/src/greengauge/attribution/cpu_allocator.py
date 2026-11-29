@@ -30,11 +30,14 @@ class CPUAllocator:
         method = (
             f"Proportional CPU active time share: {task_cpu_sec:.2f}s task / {host_cpu_sec:.2f}s host"
         )
-        epistemic = (
-            EpistemicClass.ATTRIBUTED_TASK_ESTIMATE
-            if host_cpu_energy_kwh > 0
-            else EpistemicClass.UNSUPPORTED
-        )
+        if host_cpu_energy_kwh > 0.0:
+            epistemic = EpistemicClass.ATTRIBUTED_TASK_ESTIMATE
+            is_included = True
+            notes = f"Attributed using {engine_name} host energy reading."
+        else:
+            epistemic = EpistemicClass.UNSUPPORTED
+            is_included = False
+            notes = f"No valid host CPU energy reported by {engine_name}; CPU energy marked unsupported."
 
         return ComponentAttribution(
             component_name="cpu",
@@ -43,6 +46,6 @@ class CPUAllocator:
             allocation_ratio=round(ratio, 6),
             attributed_energy_kwh=round(attributed_kwh, 9),
             attribution_method=method,
-            is_included_in_task_total=True,
-            notes=f"Attributed using {engine_name} host energy reading.",
+            is_included_in_task_total=is_included,
+            notes=notes,
         )

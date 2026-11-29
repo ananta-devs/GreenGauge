@@ -1,0 +1,2 @@
+id,project_name,experiment_description,epoch,start_time,duration(s),power_consumption(kWh),CO2_emissions(kg),CPU_name,GPU_name,OS,region/country,cost
+03545992-1f32-4802-88fa-47d0ee363adf,GreenGauge,session_test_eco2ai_1795928783,N/A,2026-11-29 10:36:29,16.8767991065979,1.6608606064501293e-05,1.0389895521588267e-05,"12th Gen Intel(R) Core(TM) i5-1235U/1 device(s), TDP:15.0", 0 device(s),Windows,IN,0

@@ -57,6 +57,11 @@ class Eco2AIAdapter(BaseMeasurementAdapter):
         target_dir = output_dir or ECO2AI_DIR
         target_dir.mkdir(parents=True, exist_ok=True)
         self._output_file = target_dir / f"eco2ai_{session_id}.csv"
+        if self._output_file.exists():
+            try:
+                self._output_file.unlink()
+            except Exception:
+                pass
 
         # Initialize eco2AI tracker
         # In eco2ai, cpu_processes="all" tracks whole machine, "current" tracks only current process

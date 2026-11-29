@@ -58,15 +58,21 @@ class CodeCarbonAdapter(BaseMeasurementAdapter):
         self._output_file = target_dir / f"codecarbon_{session_id}.csv"
 
         # Initialize CodeCarbon tracker
-        self._tracker = EmissionsTracker(
-            project_name=project_name,
-            measure_power_secs=measure_period_sec,
-            tracking_mode=tracking_mode,
-            output_file=self._output_file.name,
-            output_dir=str(self._output_file.parent),
-            save_to_file=True,
-            log_level="WARNING",
-        )
+        tracker_kwargs = {
+            "project_name": project_name,
+            "measure_power_secs": measure_period_sec,
+            "tracking_mode": tracking_mode,
+            "output_file": self._output_file.name,
+            "output_dir": str(self._output_file.parent),
+            "log_level": "WARNING",
+        }
+        try:
+            from codecarbon import OutputMethod
+            tracker_kwargs["output_methods"] = [OutputMethod.CSV]
+        except Exception:
+            tracker_kwargs["save_to_file"] = True
+
+        self._tracker = EmissionsTracker(**tracker_kwargs)
         self._tracker.start()
         self._is_running = True
 

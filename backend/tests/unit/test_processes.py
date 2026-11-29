@@ -58,3 +58,96 @@ def test_pid_reuse_handling():
     active = manager.discover_and_update()
     assert len(active) == 0
     assert manager.members[current_id].has_exited is True
+
+
+def test_baseline_cpu_subtraction():
+    # Process attaches with high historical CPU time
+    member = MemberProcessRecord(
+        pid=1234,
+        ppid=1,
+        create_time=time.time() - 3600.0,
+        name="test_proc.exe",
+        is_root=True,
+        first_seen=time.time(),
+        last_seen=time.time(),
+        baseline_cpu_user_sec=100.0,
+        baseline_cpu_sys_sec=20.0,
+        accumulated_cpu_user_sec=100.0,
+        accumulated_cpu_sys_sec=20.0,
+    )
+    # Initial session CPU must be 0
+    assert member.total_cpu_sec == 0.0
+
+    # Process burns 2.5s user CPU and 0.5s sys CPU during the session
+    member.accumulated_cpu_user_sec = 102.5
+    member.accumulated_cpu_sys_sec = 20.5
+    assert round(member.total_cpu_sec, 2) == 3.0
+
+
+def test_process_sampler_synchronous():
+    from greengauge.processes.process_sampler import ProcessSampler
+    manager = TaskMembershipManager(root_pids=[os.getpid()], include_children=False)
+    sampler = ProcessSampler(membership_manager=manager, interval_sec=0.1)
+
+    sampler.start()
+    assert len(sampler.observations) == 0
+
+    # Burn some CPU
+    _ = sum(i * i for i in range(500000))
+    obs = sampler.tick()
+
+    assert obs.active_process_count >= 1
+    assert obs.task_cpu_total_sec >= 0.0
+    assert obs.host_delta_cpu_sec >= 0.0
+    assert len(sampler.observations) == 1
+
+    sampler.stop()
+    assert len(sampler.observations) == 2
+
+
+def test_dynamic_root_addition_during_sampling():
+    from greengauge.processes.process_sampler import ProcessSampler
+    manager = TaskMembershipManager(root_pids=[os.getpid()], include_children=False)
+    sampler = ProcessSampler(membership_manager=manager, interval_sec=0.1)
+    sampler.start()
+
+    # Initial tick
+    obs1 = sampler.tick()
+
+    # Dynamically add root that already has lifetime CPU
+    added = manager.add_root(os.getpid())
+    # Should not re-add existing
+    assert added is False
+
+    # Simulate a new member with large baseline
+    identity = (8888, 12345.0)
+    manager._members[identity] = MemberProcessRecord(
+        pid=8888,
+        ppid=1,
+        create_time=12345.0,
+        name="long_running.exe",
+        is_root=True,
+        first_seen=time.time(),
+        last_seen=time.time(),
+        baseline_cpu_user_sec=500.0,
+        baseline_cpu_sys_sec=100.0,
+        accumulated_cpu_user_sec=500.0,
+        accumulated_cpu_sys_sec=100.0,
+    )
+
+    obs2 = sampler.tick()
+    # task_delta_cpu should NOT include the 600s baseline!
+    assert obs2.task_delta_cpu_sec < 50.0
+
+    sampler.stop()
+
+
+def test_remove_root():
+    current_pid = os.getpid()
+    manager = TaskMembershipManager(root_pids=[current_pid], include_children=False)
+    assert manager.active_members_count == 1
+
+    removed = manager.remove_root(current_pid)
+    assert removed is True
+    assert manager.active_members_count == 0
+    assert manager.total_members_count == 1

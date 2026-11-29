@@ -100,9 +100,12 @@ class TaskAttributionEngine:
             warnings.append("eco2AI uses TDP modeling rather than hardware RAPL sensor counters.")
         elif "cpu" in included_components and "ram" in included_components:
             completeness = CompletenessStatus.COMPLETE
-        else:
+        elif "cpu" in included_components:
             completeness = CompletenessStatus.PARTIAL_CPU_ONLY
             warnings.append("RAM or GPU energy unallocated; partial task energy displayed.")
+        else:
+            completeness = CompletenessStatus.UNAVAILABLE
+            warnings.append("No component energy could be allocated; task total is unavailable.")
 
         if not has_discrete_gpu:
             warnings.append("Host utilizes integrated graphics; standalone GPU power is unallocated.")
