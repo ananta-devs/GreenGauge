@@ -49,6 +49,7 @@ class TaskMembershipManager:
 
         # Initialize roots
         now = time.time()
+        self._session_start_time = now
         for r_pid in root_pids:
             try:
                 p = psutil.Process(r_pid)
@@ -76,6 +77,10 @@ class TaskMembershipManager:
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
 
+        # If child tracking is enabled, discover any children that already exist at initialization
+        if self._include_children:
+            self.discover_and_update()
+
     @property
     def members(self) -> Dict[Tuple[int, float], MemberProcessRecord]:
         return self._members
@@ -87,6 +92,10 @@ class TaskMembershipManager:
     @property
     def total_members_count(self) -> int:
         return len(self._members)
+
+    @property
+    def session_start_time(self) -> float:
+        return self._session_start_time
 
     def add_root(self, pid: int) -> bool:
         """Adds a new root process to an active session."""
@@ -161,21 +170,32 @@ class TaskMembershipManager:
                             c_identity = (child.pid, child.create_time())
                             if c_identity not in self._members:
                                 c_cpu = child.cpu_times()
-                                c_base_user = float(c_cpu.user)
-                                c_base_sys = float(c_cpu.system)
+                                c_ctime = child.create_time()
+                                c_user = float(c_cpu.user)
+                                c_sys = float(c_cpu.system)
+                                # If child was created at or after session start, its entire lifetime
+                                # belongs to this session; baseline CPU is 0.0.
+                                # If child was already running before session start, record its current CPU as baseline.
+                                if c_ctime >= (self._session_start_time - 0.1):
+                                    c_base_user = 0.0
+                                    c_base_sys = 0.0
+                                else:
+                                    c_base_user = c_user
+                                    c_base_sys = c_sys
+
                                 c_mem = child.memory_info()
                                 self._members[c_identity] = MemberProcessRecord(
                                     pid=child.pid,
                                     ppid=child.ppid(),
-                                    create_time=child.create_time(),
+                                    create_time=c_ctime,
                                     name=child.name(),
                                     is_root=False,
                                     first_seen=now,
                                     last_seen=now,
                                     baseline_cpu_user_sec=c_base_user,
                                     baseline_cpu_sys_sec=c_base_sys,
-                                    accumulated_cpu_user_sec=c_base_user,
-                                    accumulated_cpu_sys_sec=c_base_sys,
+                                    accumulated_cpu_user_sec=c_user,
+                                    accumulated_cpu_sys_sec=c_sys,
                                     last_known_rss_bytes=c_mem.rss,
                                     peak_rss_bytes=c_mem.rss,
                                 )

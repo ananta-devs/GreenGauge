@@ -52,10 +52,11 @@ class TaskAttributionEngine:
         if total_task_cpu_sec == 0.0 and observations:
             last_obs = observations[-1]
             total_task_cpu_sec = last_obs.task_cpu_total_sec
-            if total_host_cpu_sec == 0.0 and engine_result.duration_seconds > 0:
-                # Estimate host CPU seconds based on duration and logical core count
-                cores = psutil.cpu_count(logical=True) or 1
-                total_host_cpu_sec = engine_result.duration_seconds * cores
+
+        # If host CPU delta was zero/sparse but duration > 0, estimate host CPU seconds from duration & cores
+        if total_host_cpu_sec <= 0.0 and engine_result.duration_seconds > 0:
+            cores = psutil.cpu_count(logical=True) or 1
+            total_host_cpu_sec = engine_result.duration_seconds * cores
 
         # 2. CPU Allocation
         cpu_attribution = CPUAllocator.allocate(

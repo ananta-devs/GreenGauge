@@ -2,6 +2,16 @@
 
 All notable changes to GreenGauge are documented in this file.
 
+## [0.1.2] - Second-Stage Adversarial Review & Core Fixes (2026-11-29)
+
+### Fixed
+- **Child-Process Lifespan Baseline Subtraction:** Fixed `TaskMembershipManager` which previously subtracted discovery-time CPU times from newly spawned child processes, causing child processes that terminated quickly to register 0.0s CPU time. Added `session_start_time` tracking; children spawned during the session now have `baseline_cpu = 0.0`, ensuring 100% of their compute work is captured.
+- **CodeCarbon Fallback Component Recovery:** Fixed `CodeCarbonAdapter.stop()` which previously only checked `_total_energy` on CSV flush delays, leaving `cpu_energy`, `ram_energy`, and `gpu_energy` at 0.0. Added extraction of `_total_cpu_energy`, `_total_ram_energy`, and `_total_gpu_energy`.
+- **Decoupled Host CPU Fallback:** Fixed `TaskAttributionEngine` where the fallback to estimate host CPU seconds from duration and logical cores was mistakenly nested inside `total_task_cpu_sec == 0.0`. Host CPU fallback now executes independently whenever host active CPU delta is zero or sparse.
+- **Process Event Infrastructure:** Implemented `backend/src/greengauge/processes/process_events.py` with `ProcessEventListener` probing Windows ETW kernel trace accessibility and providing graceful fallback to psutil polling.
+- **Hardware Smoke Test Suite:** Implemented `backend/tests/hardware/test_hardware_smoke.py` validating hardware profile detection, CodeCarbon lifecycle, eco2AI lifecycle, and process sampler attribution on the physical workstation.
+- **Expanded Test Coverage:** Added 11 new tests (reaching 40 total tests across unit, integration, and hardware suites, 100% passing) covering child process inclusion, post-session-start baselines, ETW listener probes, CSV parsing/normalization, and CodeCarbon property fallbacks.
+
 ## [0.1.1] - Code Review & Measurement Rigor Hardening (2026-11-29)
 
 ### Fixed

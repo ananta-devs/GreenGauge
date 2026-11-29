@@ -30,3 +30,103 @@ def test_adapter_double_start_guard():
 def test_engine_selector_no_active_session_stop():
     with pytest.raises(RuntimeError):
         EngineSelector.stop_session()
+
+
+def test_codecarbon_csv_parsing_and_normalization(tmp_path):
+    adapter = CodeCarbonAdapter()
+    adapter._is_running = True
+    adapter._session_id = "test_csv_norm"
+    adapter._tracking_mode = "machine"
+    adapter._start_time = 100.0
+
+    csv_file = tmp_path / "codecarbon_test_csv_norm.csv"
+    csv_file.write_text(
+        "timestamp,project_name,run_id,duration,emissions,emissions_rate,cpu_power,gpu_power,ram_power,"
+        "cpu_energy,gpu_energy,ram_energy,energy_consumed,country_name,country_iso_code,region,cpu_model,"
+        "gpu_model,ram_total_size\n"
+        "2026-11-29T10:00:00,GreenGauge,run-1,5.2,0.0001,0.00002,15.0,0.0,3.0,0.00005,0.0,0.00001,0.00006,"
+        "India,IND,West Bengal,Intel Core i5,None,15.68\n",
+        encoding="utf-8",
+    )
+    adapter._output_file = csv_file
+
+    class MockTracker:
+        def stop(self):
+            return 0.0001
+
+    adapter._tracker = MockTracker()
+    result = adapter.stop()
+
+    assert result.engine_name == "codecarbon"
+    assert result.session_id == "test_csv_norm"
+    assert result.duration_seconds == 5.2
+    assert result.cpu_energy_kwh == 0.00005
+    assert result.ram_energy_kwh == 0.00001
+    assert result.total_energy_kwh == 0.00006
+    assert result.co2_emissions_kg == 0.0001
+    assert result.provenance_details.get("country_name") == "India"
+
+
+def test_codecarbon_internal_energy_property_fallback():
+    adapter = CodeCarbonAdapter()
+    adapter._is_running = True
+    adapter._session_id = "test_fallback"
+    adapter._tracking_mode = "process"
+    adapter._start_time = 100.0
+    adapter._output_file = None  # No CSV file
+
+    class EnergyKwh:
+        def __init__(self, val):
+            self.kWh = val
+
+    class MockTrackerWithProperties:
+        def __init__(self):
+            self._total_cpu_energy = EnergyKwh(0.00004)
+            self._total_ram_energy = EnergyKwh(0.00001)
+            self._total_gpu_energy = EnergyKwh(0.0)
+            self._total_energy = EnergyKwh(0.00005)
+
+        def stop(self):
+            return 0.000025
+
+    adapter._tracker = MockTrackerWithProperties()
+    result = adapter.stop()
+
+    assert result.cpu_energy_kwh == 0.00004
+    assert result.ram_energy_kwh == 0.00001
+    assert result.total_energy_kwh == 0.00005
+    assert result.co2_emissions_kg == 0.000025
+
+
+def test_eco2ai_csv_parsing_and_normalization(tmp_path):
+    adapter = Eco2AIAdapter()
+    adapter._is_running = True
+    adapter._session_id = "test_eco_norm"
+    adapter._tracking_mode = "machine"
+    adapter._start_time = 100.0
+
+    csv_file = tmp_path / "eco2ai_test_eco_norm.csv"
+    csv_file.write_text(
+        "id,project_name,experiment_description,epoch,start_time,duration(s),power_consumption(kWh),"
+        "CO2_emissions(kg),CPU_name,GPU_name,OS,region/country,cost\n"
+        "abc-123,GreenGauge,session_test_eco_norm,1,2026-11-29 10:00:00,4.5,0.00003,0.00002,"
+        "12th Gen Intel Core i5-1235U,0 device(s),Windows,IN,0\n",
+        encoding="utf-8",
+    )
+    adapter._output_file = csv_file
+
+    class MockEcoTracker:
+        def stop(self):
+            pass
+
+    adapter._tracker = MockEcoTracker()
+    result = adapter.stop()
+
+    assert result.engine_name == "eco2ai"
+    assert result.session_id == "test_eco_norm"
+    assert result.duration_seconds == 4.5
+    assert result.cpu_energy_kwh == 0.00003
+    assert result.total_energy_kwh == 0.00003
+    assert result.co2_emissions_kg == 0.00002
+    assert "Intel Core i5" in result.hardware_notes
+

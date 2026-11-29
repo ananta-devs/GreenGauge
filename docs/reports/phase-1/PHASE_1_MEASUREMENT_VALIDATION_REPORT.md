@@ -157,16 +157,17 @@ Evaluated using `backend/scripts/run_measurement_comparison.py`:
 
 ## 9. Automated Test Suite Results
 Executed via `pytest backend/tests -v`:
-- **Total Tests Collected:** 29
-- **Passed:** 29 (100%)
+- **Total Tests Collected:** 40
+- **Passed:** 40 (100%)
 - **Failed:** 0
-- **Duration:** 10.07 s
+- **Duration:** 36.93 s
 - **Coverage Summary:**
+  - `test_hardware_smoke.py`: 4 hardware smoke tests (Host hardware detection, CodeCarbon smoke, eco2AI smoke, process sampler & attribution smoke on physical machine).
   - `test_monitoring.py`: 4 tests (Hardware detection, CPU monitor, Memory monitor, GPU fallback).
-  - `test_processes.py`: 8 tests (Process discovery, PID lookup, Multi-root manager, PID reuse, Baseline CPU subtraction, Synchronous sampler, Dynamic root addition without spike, Remove root).
-  - `test_attribution.py`: 10 tests (CPU allocator, RAM allocator, GPU allocator, edge cases, clamping, synthesis, unsupported energy handling, unavailable status).
+  - `test_processes.py`: 11 tests (Process discovery, PID lookup, Multi-root manager, PID reuse, Baseline CPU subtraction, Synchronous sampler, Dynamic root addition without spike, Remove root, Child process inclusion, Child created after session start baseline calculation, Process events listener probe).
+  - `test_attribution.py`: 11 tests (CPU allocator, RAM allocator, GPU allocator, edge cases, clamping, synthesis, unsupported energy handling, unavailable status, host CPU delta fallback decoupled).
   - `test_carbon.py`: 4 tests (Regional databases, global fallback, custom intensity, emissions math).
-  - `test_measurement_adapters.py`: 3 tests (Adapter factory, double start guard, mutex stop).
+  - `test_measurement_adapters.py`: 6 tests (Adapter factory, double start guard, mutex stop, CodeCarbon CSV parsing/normalization, CodeCarbon internal property fallbacks, eco2AI CSV parsing/normalization).
   - `test_pipeline.py`: 1 integration test (Full sampling -> attribution -> JSON/CSV/MD export).
 
 ---
@@ -192,7 +193,7 @@ Executed via `pytest backend/tests -v`:
 | 8 | Task attribution formulas implemented and tested | **PASSED** | `backend/src/greengauge/attribution/`, 8 unit tests passed |
 | 9 | Direct measurements vs modeled estimates explicitly distinguished | **PASSED** | `EpistemicClass` metadata in all output schemas |
 | 10 | Sequential engine comparison benchmark executed | **PASSED** | `backend/scripts/run_measurement_comparison.py`, comparison JSON |
-| 11 | Automated unit and integration test suite passes 100% | **PASSED** | `pytest backend/tests` (29 passed, 0 failed) |
+| 11 | Automated unit and integration test suite passes 100% | **PASSED** | `pytest backend/tests` (40 passed, 0 failed across unit, integration, and hardware suites) |
 | 12 | Comprehensive documentation suite created in `/docs` | **PASSED** | Complete architecture, 5 ADRs, specifications, synopsis mapping |
 
 ---

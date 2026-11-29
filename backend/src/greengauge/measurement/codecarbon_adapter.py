@@ -120,10 +120,16 @@ class CodeCarbonAdapter(BaseMeasurementAdapter):
             except Exception:
                 pass
 
-        if total_energy == 0.0 and self._tracker:
-            # Fall back to internal tracker properties if CSV was flushed differently
-            if hasattr(self._tracker, "_total_energy"):
-                total_energy = getattr(self._tracker._total_energy, "kWh", 0.0)
+        if self._tracker:
+            # Fall back to internal tracker properties if CSV was not yet flushed or empty
+            if cpu_energy == 0.0 and hasattr(self._tracker, "_total_cpu_energy"):
+                cpu_energy = float(getattr(self._tracker._total_cpu_energy, "kWh", 0.0))
+            if ram_energy == 0.0 and hasattr(self._tracker, "_total_ram_energy"):
+                ram_energy = float(getattr(self._tracker._total_ram_energy, "kWh", 0.0))
+            if gpu_energy == 0.0 and hasattr(self._tracker, "_total_gpu_energy"):
+                gpu_energy = float(getattr(self._tracker._total_gpu_energy, "kWh", 0.0))
+            if total_energy == 0.0 and hasattr(self._tracker, "_total_energy"):
+                total_energy = float(getattr(self._tracker._total_energy, "kWh", 0.0))
             if final_emissions is not None and co2_emissions == 0.0:
                 co2_emissions = float(final_emissions)
 

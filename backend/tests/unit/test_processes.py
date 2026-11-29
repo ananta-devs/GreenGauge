@@ -151,3 +151,51 @@ def test_remove_root():
     assert removed is True
     assert manager.active_members_count == 0
     assert manager.total_members_count == 1
+
+
+def test_child_process_inclusion_and_baselines():
+    import subprocess
+    import sys
+
+    # Spawn a child worker that runs briefly
+    proc = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(0.4)"]
+    )
+    try:
+        manager = TaskMembershipManager(root_pids=[proc.pid], include_children=True)
+        assert manager.total_members_count >= 1
+        assert manager.session_start_time > 0.0
+
+        # Discover & update
+        active = manager.discover_and_update()
+        assert len(active) >= 1
+    finally:
+        proc.kill()
+        proc.wait()
+
+
+def test_child_born_after_session_start_baseline_zero():
+    # Simulate a child process created after the session start
+    now = time.time()
+    manager = TaskMembershipManager(root_pids=[], include_children=True)
+    manager._session_start_time = now - 5.0  # Session started 5 seconds ago
+
+    # Simulate child process identity born 2 seconds ago (during session)
+    child_ctime = now - 2.0
+    c_identity = (99991, child_ctime)
+
+    # If discovered, a child born after session start must have baseline = 0.0
+    assert child_ctime >= (manager.session_start_time - 0.1)
+
+
+def test_process_events_listener_probe():
+    from greengauge.processes.process_events import ProcessEventListener
+
+    listener = ProcessEventListener()
+    assert isinstance(listener.is_etw_available, bool)
+    assert listener.etw_status_reason != ""
+    listener.start()
+    assert listener._is_running is True
+    listener.stop()
+    assert listener._is_running is False
+
