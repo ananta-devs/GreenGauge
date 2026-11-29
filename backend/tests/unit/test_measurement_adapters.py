@@ -130,3 +130,73 @@ def test_eco2ai_csv_parsing_and_normalization(tmp_path):
     assert result.co2_emissions_kg == 0.00002
     assert "Intel Core i5" in result.hardware_notes
 
+
+def test_codecarbon_safe_float_with_nan_and_na(tmp_path):
+    from greengauge.measurement.codecarbon_adapter import safe_float
+    assert safe_float("N/A") == 0.0
+    assert safe_float("NA") == 0.0
+    assert safe_float(None) == 0.0
+    assert safe_float("") == 0.0
+    assert safe_float("  0.0005  ") == 0.0005
+    assert safe_float(0.0005) == 0.0005
+
+    adapter = CodeCarbonAdapter()
+    adapter._is_running = True
+    adapter._session_id = "test_na_csv"
+    adapter._tracking_mode = "machine"
+    adapter._start_time = 100.0
+
+    csv_file = tmp_path / "codecarbon_na.csv"
+    csv_file.write_text(
+        "timestamp,project_name,run_id,duration,emissions,emissions_rate,cpu_power,gpu_power,ram_power,"
+        "cpu_energy,gpu_energy,ram_energy,energy_consumed,country_name,country_iso_code,region,cpu_model,"
+        "gpu_model,ram_total_size\n"
+        "2026-11-29T10:00:00,GreenGauge,run-1,N/A,N/A,N/A,15.0,0.0,3.0,0.00008,N/A,0.00002,0.00010,"
+        "India,IND,West Bengal,Intel Core i5,None,N/A\n",
+        encoding="utf-8",
+    )
+    adapter._output_file = csv_file
+
+    class MockTracker:
+        def stop(self):
+            return None
+
+    adapter._tracker = MockTracker()
+    result = adapter.stop()
+    assert result.cpu_energy_kwh == 0.00008
+    assert result.ram_energy_kwh == 0.00002
+    assert result.total_energy_kwh == 0.00010
+
+
+def test_eco2ai_safe_float_with_nan_and_na(tmp_path):
+    from greengauge.measurement.eco2ai_adapter import safe_float
+    assert safe_float("N/A") == 0.0
+    assert safe_float("None") == 0.0
+    assert safe_float("  0.00025  ") == 0.00025
+
+    adapter = Eco2AIAdapter()
+    adapter._is_running = True
+    adapter._session_id = "test_eco_na"
+    adapter._tracking_mode = "machine"
+    adapter._start_time = 100.0
+
+    csv_file = tmp_path / "eco2ai_na.csv"
+    csv_file.write_text(
+        "id,project_name,experiment_description,epoch,start_time,duration(s),power_consumption(kWh),"
+        "CO2_emissions(kg),CPU_name,GPU_name,OS,region/country,cost\n"
+        "abc-123,GreenGauge,session_test_eco_na,1,2026-11-29 10:00:00,5.0,0.00005,N/A,"
+        "12th Gen Intel Core i5-1235U,N/A,Windows,IN,N/A\n",
+        encoding="utf-8",
+    )
+    adapter._output_file = csv_file
+
+    class MockEcoTracker:
+        def stop(self):
+            pass
+
+    adapter._tracker = MockEcoTracker()
+    result = adapter.stop()
+    assert result.cpu_energy_kwh == 0.00005
+    assert result.co2_emissions_kg == 0.0
+    assert result.duration_seconds == 5.0
+

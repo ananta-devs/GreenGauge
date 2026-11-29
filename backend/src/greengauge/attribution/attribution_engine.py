@@ -48,15 +48,20 @@ class TaskAttributionEngine:
         mean_task_rss = int(sum(rss_samples) / len(rss_samples)) if rss_samples else 0
         total_host_ram = psutil.virtual_memory().total
 
-        # If observations were sparse, fallback to final cumulative CPU times
-        if total_task_cpu_sec == 0.0 and observations:
+        # Guard against tick-level delta truncation or rounding drift:
+        # If observations are available, ensure total_task_cpu_sec is at least the final cumulative observation
+        if observations:
             last_obs = observations[-1]
-            total_task_cpu_sec = last_obs.task_cpu_total_sec
+            total_task_cpu_sec = max(total_task_cpu_sec, last_obs.task_cpu_total_sec)
 
         # If host CPU delta was zero/sparse but duration > 0, estimate host CPU seconds from duration & cores
         if total_host_cpu_sec <= 0.0 and engine_result.duration_seconds > 0:
             cores = psutil.cpu_count(logical=True) or 1
             total_host_cpu_sec = engine_result.duration_seconds * cores
+
+        # Host active CPU time logically encloses task CPU time; prevent anomalies where host delta < task delta
+        if total_host_cpu_sec < total_task_cpu_sec:
+            total_host_cpu_sec = total_task_cpu_sec
 
         # 2. CPU Allocation
         cpu_attribution = CPUAllocator.allocate(

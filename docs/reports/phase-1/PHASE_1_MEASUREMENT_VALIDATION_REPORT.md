@@ -23,13 +23,13 @@ Hardware detection executed via `codecarbon detect` and GreenGauge's `HardwareDe
 
 | Hardware Component | Detected Specification | Telemetry Interface / Status |
 |---|---|---|
-| **CPU Model** | 12th Gen Intel(R) Core(TM) i5-1235U | Windows Energy Meter Interface (`windows_emi` / RAPL) |
+| **CPU Model** | 12th Gen Intel(R) Core(TM) i5-1235U (Intel) | Windows Energy Meter Interface (`windows_emi` / RAPL) |
 | **CPU Core Topology** | 10 Physical Cores (2 P-cores + 8 E-cores), 12 Execution Threads | Verified via `psutil` and `platform` |
 | **CPU Base / Max Freq** | 1300 MHz base frequency | Dynamic clock governor |
 | **CPU Reference TDP** | 15.0 Watts base PL1 power | Used by eco2AI reference model |
-| **RAM Installed / Available** | 15.68 GB Total (16,835,465,216 bytes) / 3.79–4.22 GB Available | Modeled at ~10W nominal capacity |
-| **GPU Configuration** | Integrated Intel Iris Xe Graphics (0 discrete GPUs detected) | Unallocated / subsumed in package CPU power |
-| **NVIDIA NVML** | Not present | Gracefully reported as unsupported |
+| **RAM Installed / Available** | 15.68 GB Total (16,835,465,216 bytes) / 2.82–4.22 GB Available | Modeled at ~10W nominal capacity |
+| **GPU Configuration** | Intel(R) UHD Graphics (2048 MB Integrated, Driver: 32.0.101.5542) | Detected via CIM; energy subsumed in package CPU power |
+| **NVIDIA NVML** | Not present (0 dedicated GPUs detected) | Gracefully reported as unsupported |
 
 ---
 
@@ -157,17 +157,17 @@ Evaluated using `backend/scripts/run_measurement_comparison.py`:
 
 ## 9. Automated Test Suite Results
 Executed via `pytest backend/tests -v`:
-- **Total Tests Collected:** 40
-- **Passed:** 40 (100%)
+- **Total Tests Collected:** 46
+- **Passed:** 46 (100%)
 - **Failed:** 0
-- **Duration:** 36.93 s
+- **Duration:** 65.17 s
 - **Coverage Summary:**
   - `test_hardware_smoke.py`: 4 hardware smoke tests (Host hardware detection, CodeCarbon smoke, eco2AI smoke, process sampler & attribution smoke on physical machine).
-  - `test_monitoring.py`: 4 tests (Hardware detection, CPU monitor, Memory monitor, GPU fallback).
-  - `test_processes.py`: 11 tests (Process discovery, PID lookup, Multi-root manager, PID reuse, Baseline CPU subtraction, Synchronous sampler, Dynamic root addition without spike, Remove root, Child process inclusion, Child created after session start baseline calculation, Process events listener probe).
+  - `test_monitoring.py`: 4 tests (Hardware detection with library versions and GPU detection, CPU monitor, Memory monitor, GPU fallback).
+  - `test_processes.py`: 15 tests (Process discovery, PID lookup, Multi-root manager, PID reuse, Baseline CPU subtraction, Synchronous sampler, Dynamic root addition without spike, Remove root, Remove process & exclude process, Process filtering properties, Dynamic root pre-existing child baseline preservation, Child process inclusion, Child created after session start baseline calculation, Process events listener probe, Process events listener live polling lifecycle).
   - `test_attribution.py`: 11 tests (CPU allocator, RAM allocator, GPU allocator, edge cases, clamping, synthesis, unsupported energy handling, unavailable status, host CPU delta fallback decoupled).
   - `test_carbon.py`: 4 tests (Regional databases, global fallback, custom intensity, emissions math).
-  - `test_measurement_adapters.py`: 6 tests (Adapter factory, double start guard, mutex stop, CodeCarbon CSV parsing/normalization, CodeCarbon internal property fallbacks, eco2AI CSV parsing/normalization).
+  - `test_measurement_adapters.py`: 8 tests (Adapter factory, double start guard, mutex stop, CodeCarbon CSV parsing/normalization, CodeCarbon internal property fallbacks, eco2AI CSV parsing/normalization, CodeCarbon safe float with NaN/NA, eco2AI safe float with NaN/NA).
   - `test_pipeline.py`: 1 integration test (Full sampling -> attribution -> JSON/CSV/MD export).
 
 ---
@@ -193,7 +193,7 @@ Executed via `pytest backend/tests -v`:
 | 8 | Task attribution formulas implemented and tested | **PASSED** | `backend/src/greengauge/attribution/`, 8 unit tests passed |
 | 9 | Direct measurements vs modeled estimates explicitly distinguished | **PASSED** | `EpistemicClass` metadata in all output schemas |
 | 10 | Sequential engine comparison benchmark executed | **PASSED** | `backend/scripts/run_measurement_comparison.py`, comparison JSON |
-| 11 | Automated unit and integration test suite passes 100% | **PASSED** | `pytest backend/tests` (40 passed, 0 failed across unit, integration, and hardware suites) |
+| 11 | Automated unit and integration test suite passes 100% | **PASSED** | `pytest backend/tests` (46 passed, 0 failed across unit, integration, and hardware suites) |
 | 12 | Comprehensive documentation suite created in `/docs` | **PASSED** | Complete architecture, 5 ADRs, specifications, synopsis mapping |
 
 ---

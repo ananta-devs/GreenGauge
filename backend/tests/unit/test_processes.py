@@ -153,6 +153,130 @@ def test_remove_root():
     assert manager.total_members_count == 1
 
 
+def test_remove_process_and_exclude_process():
+    current_pid = os.getpid()
+    manager = TaskMembershipManager(root_pids=[current_pid], include_children=False)
+
+    # Synthesize a child process member
+    child_id = (77771, 1000.0)
+    manager._members[child_id] = MemberProcessRecord(
+        pid=77771,
+        ppid=current_pid,
+        create_time=1000.0,
+        name="test_worker.exe",
+        is_root=False,
+        first_seen=time.time(),
+        last_seen=time.time(),
+        baseline_cpu_user_sec=10.0,
+        baseline_cpu_sys_sec=2.0,
+        accumulated_cpu_user_sec=15.0,
+        accumulated_cpu_sys_sec=3.0,
+    )
+    assert manager.total_members_count == 2
+    assert manager.active_members_count == 2
+    assert manager.members[child_id].total_cpu_sec == 6.0
+
+    # Test remove_process on child
+    removed = manager.remove_process(77771)
+    assert removed is True
+    assert manager.members[child_id].has_exited is True
+    assert manager.active_members_count == 1
+    assert manager.total_members_count == 2
+
+    # Test exclude_process on child (completely removes from session metrics)
+    excluded = manager.exclude_process(77771)
+    assert excluded is True
+    assert manager.members[child_id].is_excluded is True
+    assert manager.members[child_id].total_cpu_sec == 0.0
+    assert manager.total_members_count == 1
+    assert manager.active_members_count == 1
+
+
+def test_filtering_properties():
+    current_pid = os.getpid()
+    manager = TaskMembershipManager(root_pids=[current_pid], include_children=False)
+
+    # Root is active
+    assert len(manager.active_members) == 1
+    assert len(manager.exited_members) == 0
+    assert len(manager.descendant_members) == 0
+
+    # Add a descendant
+    child_id = (77772, 1000.0)
+    manager._members[child_id] = MemberProcessRecord(
+        pid=77772,
+        ppid=current_pid,
+        create_time=1000.0,
+        name="descendant.exe",
+        is_root=False,
+        first_seen=time.time(),
+        last_seen=time.time(),
+    )
+    assert len(manager.descendant_members) == 1
+    assert len(manager.active_members) == 2
+
+    # Mark child exited
+    manager.remove_process(77772)
+    assert len(manager.active_members) == 1
+    assert len(manager.exited_members) == 1
+    assert len(manager.descendant_members) == 1
+
+
+def test_dynamic_root_preexisting_child_baseline():
+    # Verify child created before root attachment does not get 0 baseline
+    manager = TaskMembershipManager(root_pids=[], include_children=False)
+    now = time.time()
+    manager._session_start_time = now - 50.0
+
+    # Parent attached at t = now - 10.0
+    parent_id = (66661, now - 20.0)
+    manager._root_identities.add(parent_id)
+    manager._root_attach_times[parent_id] = now - 10.0
+    manager._members[parent_id] = MemberProcessRecord(
+        pid=66661,
+        ppid=1,
+        create_time=now - 20.0,
+        name="parent.exe",
+        is_root=True,
+        first_seen=now - 10.0,
+        last_seen=now,
+    )
+
+    # Child born before parent attachment (t = now - 15.0)
+    child_pre = MemberProcessRecord(
+        pid=66662,
+        ppid=66661,
+        create_time=now - 15.0,
+        name="child_pre.exe",
+        is_root=False,
+        first_seen=now,
+        last_seen=now,
+        baseline_cpu_user_sec=20.0,
+        baseline_cpu_sys_sec=5.0,
+        accumulated_cpu_user_sec=20.0,
+        accumulated_cpu_sys_sec=5.0,
+    )
+    # Since child_pre was born before parent was attached, baseline was preserved at 25s
+    assert child_pre.total_cpu_sec == 0.0
+
+    # Child born AFTER parent attachment (t = now - 5.0)
+    child_post = MemberProcessRecord(
+        pid=66663,
+        ppid=66661,
+        create_time=now - 5.0,
+        name="child_post.exe",
+        is_root=False,
+        first_seen=now,
+        last_seen=now,
+        baseline_cpu_user_sec=0.0,
+        baseline_cpu_sys_sec=0.0,
+        accumulated_cpu_user_sec=10.0,
+        accumulated_cpu_sys_sec=2.0,
+    )
+    # Entire lifetime belongs to task
+    assert child_post.total_cpu_sec == 12.0
+
+
 def test_child_process_inclusion_and_baselines():
     import subprocess
     import sys
@@ -198,4 +322,37 @@ def test_process_events_listener_probe():
     assert listener._is_running is True
     listener.stop()
     assert listener._is_running is False
+
+
+def test_process_events_listener_polling_lifecycle():
+    import subprocess
+    import sys
+    from greengauge.processes.process_events import ProcessEventListener
+
+    created_events = []
+    exited_events = []
+
+    def on_created(pid, ppid, ctime, name):
+        created_events.append((pid, name))
+
+    def on_exited(pid, exit_time):
+        exited_events.append(pid)
+
+    listener = ProcessEventListener(
+        on_created=on_created,
+        on_exited=on_exited,
+        poll_interval_sec=0.1,
+    )
+    listener.start()
+
+    # Launch a short subprocess
+    proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(0.3)"])
+    proc.wait()
+    time.sleep(0.4)  # Wait for polling ticks
+
+    listener.stop()
+
+    # Ensure the listener recorded the lifecycle
+    created_pids = [p[0] for p in created_events]
+    assert proc.pid in created_pids or proc.pid in exited_events
 

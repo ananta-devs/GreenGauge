@@ -13,7 +13,9 @@ def main():
 
     print(f"OS: {profile.operating_system} (Version: {profile.os_release})")
     print(f"Python: {profile.python_version}")
-    print(f"CPU Model: {profile.cpu.model}")
+    print(f"CodeCarbon Version: {profile.codecarbon_version or 'Not Installed'}")
+    print(f"eco2AI Version: {profile.eco2ai_version or 'Not Installed'}")
+    print(f"CPU Model: {profile.cpu.model} (Manufacturer: {profile.cpu.manufacturer})")
     print(f"Architecture: {profile.cpu.architecture}")
     print(f"Physical Cores: {profile.cpu.physical_cores}, Logical Cores: {profile.cpu.logical_cores}")
     if profile.cpu.max_frequency_mhz:
@@ -23,9 +25,10 @@ def main():
 
     print(f"RAM Total: {profile.ram.total_gb:.2f} GB (Available: {profile.ram.available_gb:.2f} GB)")
 
-    print(f"Dedicated GPUs Detected: {len(profile.gpus)}")
+    print(f"GPUs Detected: {len(profile.gpus)} (Has Dedicated: {profile.has_dedicated_gpu})")
     for g in profile.gpus:
-        print(f" - [{g.device_id}] {g.name} ({g.total_memory_mb} MB) [Driver: {g.driver_version}]")
+        kind = "Dedicated" if g.is_dedicated else "Integrated"
+        print(f" - [{g.device_id}] {g.name} ({g.total_memory_mb} MB) [Manufacturer: {g.manufacturer}, Type: {kind}, Driver: {g.driver_version}]")
 
     print("\nPower & Energy Measurement Interfaces:")
     interfaces = profile.energy_interfaces

@@ -22,6 +22,7 @@ with warnings.catch_warnings():
 
 class CPUProfile(BaseModel):
     model: str
+    manufacturer: str = "Unknown"
     physical_cores: int
     logical_cores: int
     architecture: str
@@ -38,6 +39,7 @@ class RAMProfile(BaseModel):
 class GPUInfo(BaseModel):
     device_id: int
     name: str
+    manufacturer: str = "Unknown"
     total_memory_mb: float
     is_dedicated: bool
     driver_version: Optional[str] = None
@@ -55,6 +57,8 @@ class HardwareProfile(BaseModel):
     operating_system: str
     os_release: str
     python_version: str
+    codecarbon_version: Optional[str] = None
+    eco2ai_version: Optional[str] = None
     cpu: CPUProfile
     ram: RAMProfile
     gpus: List[GPUInfo] = Field(default_factory=list)
@@ -89,8 +93,21 @@ class HardwareDetector:
         if "i5-1235U" in model or "1235U" in model:
             tdp = 15.0
 
+        manufacturer = "Intel" if "Intel" in model or "GenuineIntel" in model else ("AMD" if "AMD" in model else "Unknown")
+        if cpuinfo:
+            try:
+                info = cpuinfo.get_cpu_info()
+                vendor = info.get("vendor_id_raw", "")
+                if "Intel" in vendor:
+                    manufacturer = "Intel"
+                elif "AMD" in vendor:
+                    manufacturer = "AMD"
+            except Exception:
+                pass
+
         return CPUProfile(
             model=model,
+            manufacturer=manufacturer,
             physical_cores=physical_cores,
             logical_cores=logical_cores,
             architecture=architecture,
@@ -127,12 +144,48 @@ class HardwareDetector:
                         GPUInfo(
                             device_id=i,
                             name=name,
+                            manufacturer="NVIDIA",
                             total_memory_mb=round(mem.total / (1024 ** 2), 2),
                             is_dedicated=True,
                             driver_version=driver_ver,
                         )
                     )
                 pynvml.nvmlShutdown()
+            except Exception:
+                pass
+
+        # If no discrete GPU detected, probe Windows system for integrated graphics
+        if not gpus and platform.system() == "Windows":
+            try:
+                import subprocess
+                import json
+                cmd = [
+                    "powershell",
+                    "-NoProfile",
+                    "-Command",
+                    "Get-CimInstance Win32_VideoController | Select-Object Name, AdapterRAM, DriverVersion | ConvertTo-Json",
+                ]
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+                if proc.returncode == 0 and proc.stdout.strip():
+                    data = json.loads(proc.stdout)
+                    if isinstance(data, dict):
+                        data = [data]
+                    for idx, item in enumerate(data):
+                        name = str(item.get("Name") or "Unknown Integrated GPU")
+                        ram_bytes = item.get("AdapterRAM") or 0
+                        ram_mb = round(float(ram_bytes) / (1024 ** 2), 2) if ram_bytes else 0.0
+                        driver = str(item.get("DriverVersion") or "")
+                        mfg = "Intel" if "Intel" in name else ("AMD" if "AMD" in name or "Radeon" in name else "Unknown")
+                        gpus.append(
+                            GPUInfo(
+                                device_id=idx,
+                                name=name,
+                                manufacturer=mfg,
+                                total_memory_mb=ram_mb,
+                                is_dedicated=False,
+                                driver_version=driver if driver else None,
+                            )
+                        )
             except Exception:
                 pass
 
@@ -149,8 +202,8 @@ class HardwareDetector:
         if is_windows:
             notes.append("Windows OS detected: Direct MSR RAPL blocked by HVCI; Windows EMI utilized.")
 
-        nvml_avail = len(gpus) > 0
-        if not nvml_avail:
+        has_discrete = any(g.is_dedicated for g in gpus)
+        if not has_discrete:
             notes.append("No discrete NVIDIA GPU detected. Integrated graphics power is subsumed under package CPU.")
 
         notes.append("RAM power estimated via capacity model (~0.375 W/GB or 10W standard).")
@@ -158,7 +211,7 @@ class HardwareDetector:
         return EnergyInterfaceProfile(
             windows_emi_available=windows_emi,
             intel_rapl_available=rapl_direct,
-            nvidia_nvml_available=nvml_avail,
+            nvidia_nvml_available=has_discrete,
             ram_power_model_available=True,
             notes=notes,
         )
@@ -169,14 +222,33 @@ class HardwareDetector:
         ram = cls.detect_ram()
         gpus = cls.detect_gpus()
         energy_interfaces = cls.detect_energy_interfaces(gpus)
+        has_dedicated = any(g.is_dedicated for g in gpus)
+
+        # Detect CodeCarbon version
+        cc_version = None
+        try:
+            import codecarbon
+            cc_version = getattr(codecarbon, "__version__", None)
+        except Exception:
+            pass
+
+        # Detect eco2AI version
+        eco_version = None
+        try:
+            import eco2ai
+            eco_version = getattr(eco2ai, "__version__", None)
+        except Exception:
+            pass
 
         return HardwareProfile(
             operating_system=platform.system(),
             os_release=platform.version(),
             python_version=platform.python_version(),
+            codecarbon_version=cc_version,
+            eco2ai_version=eco_version,
             cpu=cpu,
             ram=ram,
             gpus=gpus,
-            has_dedicated_gpu=len(gpus) > 0,
+            has_dedicated_gpu=has_dedicated,
             energy_interfaces=energy_interfaces,
         )

@@ -2,6 +2,17 @@
 
 All notable changes to GreenGauge are documented in this file.
 
+## [0.1.3] - Third-Stage Adversarial Review, Hardware Detection & Lifecycle Hardening (2026-11-29)
+
+### Fixed & Enhanced
+- **Process Scope Management & Filtering:** Implemented `remove_process(pid)` and `exclude_process(pid, exclude_descendants=True)` in `TaskMembershipManager`. Excluded processes are now cleanly omitted from task metrics and prevented from re-discovery. Added query properties `active_members`, `exited_members`, and `descendant_members` fulfilling Section 7 process filtering requirements.
+- **Dynamic Root Addition Child Baseline Correction:** Fixed `TaskMembershipManager.discover_and_update()` where newly discovered children were compared solely against `_session_start_time`. When roots are attached mid-session, pre-existing children now compare their creation time against their root's attachment time, preserving their pre-attachment CPU baseline and preventing work done prior to task attachment from being falsely attributed to the task.
+- **Real Background Polling in ProcessEventListener:** Replaced the hollow stub in `ProcessEventListener` with an active background polling thread utilizing `psutil`. Successfully captures process start and exit events, accurately firing `on_created` and `on_exited` callbacks when ETW kernel trace sessions are unavailable.
+- **CSV / DataFrame 'N/A' Parsing Hardening:** Implemented `safe_float(val, default=0.0)` across `CodeCarbonAdapter` and `Eco2AIAdapter`. Prevents `ValueError` exceptions caused by eco2AI's and CodeCarbon's occasional `'N/A'`, `'NA'`, or empty string outputs in CSV columns, ensuring telemetry is never discarded.
+- **Hardware Profile & Integrated GPU Detection:** Enhanced `HardwareDetector` to detect CPU `manufacturer`, `codecarbon_version`, and `eco2ai_version`. On Windows systems without discrete NVIDIA GPUs, queries `Win32_VideoController` to detect integrated graphics (e.g. Intel UHD Graphics 2048 MB) as an integrated GPU rather than returning an empty GPU profile.
+- **Attribution Engine Drift & Enclosure Protection:** Updated `TaskAttributionEngine` to take `max(total_task_cpu_sec, last_obs.task_cpu_total_sec)` to eliminate cumulative tick-rounding drift. Added an enclosure guard ensuring `total_host_cpu_sec >= total_task_cpu_sec` to prevent mathematically anomalous attribution ratios when host active deltas lag.
+- **Test Suite Expansion:** Added 6 new automated tests covering `remove_process`, `exclude_process`, process filtering properties, dynamic root addition baseline logic, live polling events, and adapter `safe_float` resilience. Test count expanded to 46 tests across unit, integration, and hardware smoke suites (100% passing).
+
 ## [0.1.2] - Second-Stage Adversarial Review & Core Fixes (2026-11-29)
 
 ### Fixed

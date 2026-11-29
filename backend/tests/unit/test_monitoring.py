@@ -13,8 +13,14 @@ def test_hardware_detector_profile():
     assert profile.operating_system != ""
     assert profile.cpu.logical_cores >= 1
     assert profile.cpu.physical_cores >= 1
+    assert profile.cpu.manufacturer != ""
     assert profile.ram.total_gb > 0.0
     assert profile.energy_interfaces is not None
+    # Verify library version detection
+    assert profile.codecarbon_version is not None
+    assert profile.eco2ai_version is not None
+    # Verify GPU list is present (integrated or dedicated)
+    assert isinstance(profile.gpus, list)
 
 
 def test_cpu_monitor_sample_and_delta():

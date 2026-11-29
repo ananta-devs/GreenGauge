@@ -15,6 +15,7 @@ class MemberProcessRecord(BaseModel):
     first_seen: float
     last_seen: float
     has_exited: bool = False
+    is_excluded: bool = False
     exit_time: Optional[float] = None
     baseline_cpu_user_sec: float = 0.0
     baseline_cpu_sys_sec: float = 0.0
@@ -29,6 +30,8 @@ class MemberProcessRecord(BaseModel):
 
     @property
     def total_cpu_sec(self) -> float:
+        if self.is_excluded:
+            return 0.0
         user_delta = max(0.0, self.accumulated_cpu_user_sec - self.baseline_cpu_user_sec)
         sys_delta = max(0.0, self.accumulated_cpu_sys_sec - self.baseline_cpu_sys_sec)
         return user_delta + sys_delta
@@ -46,6 +49,10 @@ class TaskMembershipManager:
         self._members: Dict[Tuple[int, float], MemberProcessRecord] = {}
         # Stores root identity tuples
         self._root_identities: Set[Tuple[int, float]] = set()
+        # Maps root identity -> time it was attached
+        self._root_attach_times: Dict[Tuple[int, float], float] = {}
+        # Excluded PIDs to prevent unwanted re-discovery
+        self._excluded_pids: Set[int] = set()
 
         # Initialize roots
         now = time.time()
@@ -59,6 +66,7 @@ class TaskMembershipManager:
                 base_sys = float(cpu_times.system)
                 mem_info = p.memory_info()
                 self._root_identities.add(identity)
+                self._root_attach_times[identity] = now
                 self._members[identity] = MemberProcessRecord(
                     pid=p.pid,
                     ppid=p.ppid(),
@@ -87,18 +95,30 @@ class TaskMembershipManager:
 
     @property
     def active_members_count(self) -> int:
-        return sum(1 for m in self._members.values() if not m.has_exited)
+        return sum(1 for m in self._members.values() if not m.has_exited and not m.is_excluded)
 
     @property
     def total_members_count(self) -> int:
-        return len(self._members)
+        return sum(1 for m in self._members.values() if not m.is_excluded)
+
+    @property
+    def active_members(self) -> List[MemberProcessRecord]:
+        return [m for m in self._members.values() if not m.has_exited and not m.is_excluded]
+
+    @property
+    def exited_members(self) -> List[MemberProcessRecord]:
+        return [m for m in self._members.values() if m.has_exited and not m.is_excluded]
+
+    @property
+    def descendant_members(self) -> List[MemberProcessRecord]:
+        return [m for m in self._members.values() if not m.is_root and not m.is_excluded]
 
     @property
     def session_start_time(self) -> float:
         return self._session_start_time
 
     def add_root(self, pid: int) -> bool:
-        """Adds a new root process to an active session."""
+        """Adds a new root process to an active session and discovers its children."""
         try:
             p = psutil.Process(pid)
             identity = (p.pid, p.create_time())
@@ -109,6 +129,7 @@ class TaskMembershipManager:
                 base_sys = float(cpu_times.system)
                 mem_info = p.memory_info()
                 self._root_identities.add(identity)
+                self._root_attach_times[identity] = now
                 self._members[identity] = MemberProcessRecord(
                     pid=p.pid,
                     ppid=p.ppid(),
@@ -124,6 +145,8 @@ class TaskMembershipManager:
                     last_known_rss_bytes=mem_info.rss,
                     peak_rss_bytes=mem_info.rss,
                 )
+                if self._include_children:
+                    self.discover_and_update()
                 return True
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             pass
@@ -141,6 +164,51 @@ class TaskMembershipManager:
                 removed = True
         return removed
 
+    def remove_process(self, pid: int) -> bool:
+        """Marks a process (root or child) as exited from tracking scope."""
+        removed = False
+        for identity in list(self._root_identities):
+            if identity[0] == pid:
+                self._root_identities.remove(identity)
+                removed = True
+        for identity, member in self._members.items():
+            if identity[0] == pid and not member.has_exited:
+                member.has_exited = True
+                member.exit_time = time.time()
+                removed = True
+        return removed
+
+    def exclude_process(self, pid: int, exclude_descendants: bool = True) -> bool:
+        """
+        Completely excludes a process from tracking metrics and prevents re-discovery.
+        If exclude_descendants is True, any children of this process are also excluded.
+        """
+        self._excluded_pids.add(pid)
+        pids_to_exclude = {pid}
+
+        if exclude_descendants:
+            changed = True
+            while changed:
+                changed = False
+                for m in self._members.values():
+                    if m.ppid in pids_to_exclude and m.pid not in pids_to_exclude:
+                        pids_to_exclude.add(m.pid)
+                        self._excluded_pids.add(m.pid)
+                        changed = True
+
+        excluded = False
+        for identity in list(self._root_identities):
+            if identity[0] in pids_to_exclude:
+                self._root_identities.remove(identity)
+
+        for identity in list(self._members.keys()):
+            if identity[0] in pids_to_exclude:
+                self._members[identity].is_excluded = True
+                self._members[identity].has_exited = True
+                excluded = True
+
+        return excluded
+
     def discover_and_update(self) -> Set[Tuple[int, float]]:
         """
         Discovers new descendants and checks status of active members.
@@ -154,7 +222,7 @@ class TaskMembershipManager:
             for identity in list(self._members.keys()):
                 pid, ctime = identity
                 member = self._members[identity]
-                if member.has_exited:
+                if member.has_exited or member.is_excluded:
                     continue
                 try:
                     proc = psutil.Process(pid)
@@ -165,18 +233,21 @@ class TaskMembershipManager:
                         continue
 
                     # Discover children
+                    parent_attach_time = member.first_seen
                     for child in proc.children(recursive=True):
                         try:
+                            if child.pid in self._excluded_pids:
+                                continue
                             c_identity = (child.pid, child.create_time())
                             if c_identity not in self._members:
                                 c_cpu = child.cpu_times()
                                 c_ctime = child.create_time()
                                 c_user = float(c_cpu.user)
                                 c_sys = float(c_cpu.system)
-                                # If child was created at or after session start, its entire lifetime
-                                # belongs to this session; baseline CPU is 0.0.
-                                # If child was already running before session start, record its current CPU as baseline.
-                                if c_ctime >= (self._session_start_time - 0.1):
+                                # If child was created at or after parent was attached to session,
+                                # its entire lifetime belongs to this session; baseline CPU is 0.0.
+                                # If child was already running before parent was attached, record current CPU as baseline.
+                                if c_ctime >= (parent_attach_time - 0.1):
                                     c_base_user = 0.0
                                     c_base_sys = 0.0
                                 else:
@@ -207,7 +278,7 @@ class TaskMembershipManager:
 
         # 2. Update active members
         for identity, member in self._members.items():
-            if member.has_exited:
+            if member.has_exited or member.is_excluded:
                 continue
             pid, ctime = identity
             try:

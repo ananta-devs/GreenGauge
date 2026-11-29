@@ -15,6 +15,21 @@ except ImportError:
     eco2ai = None
 
 
+def safe_float(val: Any, default: float = 0.0) -> float:
+    """Safely converts strings and objects to float, handling 'N/A', None, and empty strings."""
+    if val is None or pd.isna(val):
+        return default
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).strip().upper()
+    if s in ("N/A", "NA", "NONE", "NULL", ""):
+        return default
+    try:
+        return float(s)
+    except (ValueError, TypeError):
+        return default
+
+
 class Eco2AIAdapter(BaseMeasurementAdapter):
     """Adapter wrapping eco2AI Tracker with raw output file preservation."""
 
@@ -104,9 +119,9 @@ class Eco2AIAdapter(BaseMeasurementAdapter):
                 df = pd.read_csv(self._output_file)
                 if not df.empty:
                     last_row = df.iloc[-1]
-                    power_kwh = float(last_row.get("power_consumption(kWh)", 0.0))
-                    co2_emissions_kg = float(last_row.get("CO2_emissions(kg)", 0.0))
-                    duration = float(last_row.get("duration(s)", duration))
+                    power_kwh = safe_float(last_row.get("power_consumption(kWh)", 0.0))
+                    co2_emissions_kg = safe_float(last_row.get("CO2_emissions(kg)", 0.0))
+                    duration = safe_float(last_row.get("duration(s)", duration), default=duration)
                     cpu_name = str(last_row.get("CPU_name", ""))
                     gpu_name = str(last_row.get("GPU_name", ""))
                     region = str(last_row.get("region/country", ""))

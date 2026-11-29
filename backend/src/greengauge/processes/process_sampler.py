@@ -86,14 +86,16 @@ class ProcessSampler:
                 self._last_host_cpu, current_host_cpu
             )
 
-        # 4. Calculate task CPU & memory totals
+        # 4. Calculate task CPU & memory totals (ignoring excluded members)
         task_user_sec = sum(
             max(0.0, m.accumulated_cpu_user_sec - m.baseline_cpu_user_sec)
             for m in self.membership_manager.members.values()
+            if not m.is_excluded
         )
         task_sys_sec = sum(
             max(0.0, m.accumulated_cpu_sys_sec - m.baseline_cpu_sys_sec)
             for m in self.membership_manager.members.values()
+            if not m.is_excluded
         )
         task_total_cpu = task_user_sec + task_sys_sec
 
@@ -104,11 +106,11 @@ class ProcessSampler:
         if host_delta_active > 0.0:
             cpu_share = min(1.0, task_delta_cpu / host_delta_active)
 
-        # 6. Sum current RSS across all non-exited members
+        # 6. Sum current RSS across all non-exited, non-excluded members
         task_rss_bytes = sum(
             m.last_known_rss_bytes
             for m in self.membership_manager.members.values()
-            if not m.has_exited
+            if not m.has_exited and not m.is_excluded
         )
 
         obs = TaskIntervalObservation(

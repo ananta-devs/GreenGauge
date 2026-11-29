@@ -15,6 +15,21 @@ except ImportError:
     EmissionsTracker = None
 
 
+def safe_float(val: Any, default: float = 0.0) -> float:
+    """Safely converts strings and objects to float, handling 'N/A', None, and empty strings."""
+    if val is None or pd.isna(val):
+        return default
+    if isinstance(val, (int, float)):
+        return float(val)
+    s = str(val).strip().upper()
+    if s in ("N/A", "NA", "NONE", "NULL", ""):
+        return default
+    try:
+        return float(s)
+    except (ValueError, TypeError):
+        return default
+
+
 class CodeCarbonAdapter(BaseMeasurementAdapter):
     """Adapter wrapping CodeCarbon EmissionsTracker with raw data preservation."""
 
@@ -103,19 +118,19 @@ class CodeCarbonAdapter(BaseMeasurementAdapter):
                 df = pd.read_csv(self._output_file)
                 if not df.empty:
                     last_row = df.iloc[-1]
-                    cpu_energy = float(last_row.get("cpu_energy", 0.0))
-                    ram_energy = float(last_row.get("ram_energy", 0.0))
-                    gpu_energy = float(last_row.get("gpu_energy", 0.0))
-                    total_energy = float(last_row.get("energy_consumed", 0.0))
-                    co2_emissions = float(last_row.get("emissions", 0.0))
-                    duration = float(last_row.get("duration", duration))
+                    cpu_energy = safe_float(last_row.get("cpu_energy", 0.0))
+                    ram_energy = safe_float(last_row.get("ram_energy", 0.0))
+                    gpu_energy = safe_float(last_row.get("gpu_energy", 0.0))
+                    total_energy = safe_float(last_row.get("energy_consumed", 0.0))
+                    co2_emissions = safe_float(last_row.get("emissions", 0.0))
+                    duration = safe_float(last_row.get("duration", duration), default=duration)
                     details = {
                         "country_name": str(last_row.get("country_name", "")),
                         "country_iso_code": str(last_row.get("country_iso_code", "")),
                         "region": str(last_row.get("region", "")),
                         "cpu_model": str(last_row.get("cpu_model", "")),
                         "gpu_model": str(last_row.get("gpu_model", "")),
-                        "ram_total_size": float(last_row.get("ram_total_size", 0.0)),
+                        "ram_total_size": safe_float(last_row.get("ram_total_size", 0.0)),
                     }
             except Exception:
                 pass
