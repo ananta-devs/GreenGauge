@@ -1,0 +1,56 @@
+{
+  "timestamp": 1795929569,
+  "hardware": {
+    "operating_system": "Windows",
+    "os_release": "10.0.26300",
+    "python_version": "3.11.18",
+    "cpu": {
+      "model": "12th Gen Intel(R) Core(TM) i5-1235U",
+      "physical_cores": 10,
+      "logical_cores": 12,
+      "architecture": "X86_64",
+      "max_frequency_mhz": 1300.0,
+      "tdp_watts": 15.0
+    },
+    "ram": {
+      "total_bytes": 16835268608,
+      "total_gb": 15.679,
+      "available_gb": 2.987
+    },
+    "gpus": [],
+    "has_dedicated_gpu": false,
+    "energy_interfaces": {
+      "windows_emi_available": true,
+      "intel_rapl_available": false,
+      "nvidia_nvml_available": false,
+      "ram_power_model_available": true,
+      "notes": [
+        "Windows OS detected: Direct MSR RAPL blocked by HVCI; Windows EMI utilized.",
+        "No discrete NVIDIA GPU detected. Integrated graphics power is subsumed under package CPU.",
+        "RAM power estimated via capacity model (~0.375 W/GB or 10W standard)."
+      ]
+    }
+  },
+  "workload": "600x600 double-precision numpy matrix dot product (4s target)",
+  "codecarbon": {
+    "session_id": "compare_cc_1795929569",
+    "duration_s": 4.805,
+    "matrix_ops": 109,
+    "cpu_energy_kwh": 1.5732594722e-05,
+    "ram_energy_kwh": 1.2517236388887593e-05,
+    "total_energy_kwh": 2.8249831110887597e-05,
+    "co2_emissions_kg": 1.8931059322339103e-05,
+    "raw_output": "D:\\GreenGauge\\backend\\results\\codecarbon\\codecarbon_compare_cc_1795929569.csv",
+    "methodology": "Windows EMI (RAPL) sensor deltas + empirical RAM power model"
+  },
+  "eco2ai": {
+    "session_id": "compare_eco_1795929569",
+    "duration_s": 28.734,
+    "matrix_ops": 57,
+    "cpu_energy_kwh": 5.98860218812616e-05,
+    "total_energy_kwh": 5.98860218812616e-05,
+    "co2_emissions_kg": 3.746307836632646e-05,
+    "raw_output": "D:\\GreenGauge\\backend\\results\\eco2ai\\eco2ai_compare_eco_1795929569.csv",
+    "methodology": "CPU utilization percentage * 15.0W TDP reference model"
+  }
+}

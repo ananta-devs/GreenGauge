@@ -192,7 +192,7 @@ Executed via `pytest backend/tests -v`:
 | 8 | Task attribution formulas implemented and tested | **PASSED** | `backend/src/greengauge/attribution/`, 8 unit tests passed |
 | 9 | Direct measurements vs modeled estimates explicitly distinguished | **PASSED** | `EpistemicClass` metadata in all output schemas |
 | 10 | Sequential engine comparison benchmark executed | **PASSED** | `backend/scripts/run_measurement_comparison.py`, comparison JSON |
-| 11 | Automated unit and integration test suite passes 100% | **PASSED** | `pytest backend/tests` (23 passed, 0 failed) |
+| 11 | Automated unit and integration test suite passes 100% | **PASSED** | `pytest backend/tests` (29 passed, 0 failed) |
 | 12 | Comprehensive documentation suite created in `/docs` | **PASSED** | Complete architecture, 5 ADRs, specifications, synopsis mapping |
 
 ---
