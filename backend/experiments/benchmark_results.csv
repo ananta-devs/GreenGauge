@@ -1,5 +1,0 @@
-id,name,dataset,model,accuracy,runtime_s,energy_kwh,emissions_kg,cpu_power_w,gpu_power_w,ram_power_w,cpu_utilization,tracking_mode,cpu_model,created_at
-1,Logistic Regression Iris,iris,LogisticRegression,100.0,0.0046,4e-08,2.88e-08,32.121,0.0,10.0,0.0,process,12th Gen Intel(R) Core(TM) i5-1235U,2026-09-25T20:27:08.722572
-2,Decision Tree Iris,iris,DecisionTreeClassifier,100.0,0.0015,1e-08,7.5e-09,8.651,0.0,10.0,0.0,process,12th Gen Intel(R) Core(TM) i5-1235U,2026-09-25T20:27:13.233821
-3,Random Forest Breast Cancer,breast_cancer,RandomForestClassifier,95.61,0.1064,7.9e-07,5.623e-07,9.442,0.0,10.0,0.0,process,12th Gen Intel(R) Core(TM) i5-1235U,2026-09-25T20:27:17.852058
-4,SVM Breast Cancer,breast_cancer,SVC,98.25,0.0024,4e-08,2.53e-08,29.897,0.0,10.0,0.0,process,12th Gen Intel(R) Core(TM) i5-1235U,2026-09-25T20:27:22.396284
