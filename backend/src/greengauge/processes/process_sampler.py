@@ -6,8 +6,8 @@ from typing import Dict, List, Optional
 from pydantic import BaseModel, Field
 
 from .membership_manager import TaskMembershipManager
-from ..monitoring.cpu_monitor import CPUMonitor, HostCPUSnapshot
-from ..monitoring.memory_monitor import MemoryMonitor, HostMemorySnapshot
+from ..monitoring import CPUMonitor, HostCPUSnapshot
+from ..monitoring import MemoryMonitor, HostMemorySnapshot
 
 
 class TaskIntervalObservation(BaseModel):

@@ -13,7 +13,6 @@ export type NavTab =
   | 'active'
   | 'history'
   | 'compare'
-
 interface SidebarProps {
   currentTab: NavTab
   onSelectTab: (tab: NavTab) => void

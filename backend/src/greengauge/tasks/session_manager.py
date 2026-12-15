@@ -9,12 +9,12 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from ..attribution.attribution_engine import TaskAttributionEngine
-from ..attribution.provenance import AttributionSummary
-from ..carbon.carbon_intensity import CarbonIntensityService
+from ..attribution import TaskAttributionEngine
+from ..attribution import AttributionSummary
+from ..carbon import CarbonIntensityService
 from ..measurement.base_adapter import RawEngineResult
 from ..measurement.engine_selector import EngineSelector
-from ..monitoring.hardware_detector import HardwareDetector, HardwareProfile
+from ..monitoring import HardwareDetector, HardwareProfile
 from ..processes.membership_manager import TaskMembershipManager
 from ..processes.process_sampler import ProcessSampler, TaskIntervalObservation
 

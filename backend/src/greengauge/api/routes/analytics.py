@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from ...storage.database import get_db
-from ...analytics.session_analytics import SessionAnalytics
+from ...analytics import SessionAnalytics
 from ...api.schemas.schemas import AnalyticsSummary, CompareRequest, CompareResponse
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])

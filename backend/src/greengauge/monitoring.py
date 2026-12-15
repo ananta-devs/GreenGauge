@@ -252,3 +252,178 @@ class HardwareDetector:
             has_dedicated_gpu=has_dedicated,
             energy_interfaces=energy_interfaces,
         )
+
+"""CPU resource monitoring and delta calculation."""
+
+import time
+import psutil
+from typing import Dict, Any, Optional
+from pydantic import BaseModel
+
+
+class HostCPUSnapshot(BaseModel):
+    timestamp: float
+    user_sec: float
+    system_sec: float
+    idle_sec: float
+    total_active_sec: float
+    cpu_percent: float
+
+
+class CPUMonitor:
+    """Monitors system-wide CPU active and idle times."""
+
+    def __init__(self):
+        self._last_snapshot: Optional[HostCPUSnapshot] = None
+
+    def sample(self) -> HostCPUSnapshot:
+        times = psutil.cpu_times()
+        percent = psutil.cpu_percent(interval=None)
+        user = times.user
+        system = times.system
+        idle = times.idle
+        active = user + system
+        snapshot = HostCPUSnapshot(
+            timestamp=time.time(),
+            user_sec=user,
+            system_sec=system,
+            idle_sec=idle,
+            total_active_sec=active,
+            cpu_percent=percent,
+        )
+        self._last_snapshot = snapshot
+        return snapshot
+
+    @classmethod
+    def calculate_delta_active(
+        cls, start_snap: HostCPUSnapshot, end_snap: HostCPUSnapshot
+    ) -> float:
+        """Returns host-wide active CPU time in seconds between two snapshots."""
+        delta = end_snap.total_active_sec - start_snap.total_active_sec
+        return max(0.0, delta)
+
+"""Memory resource monitoring."""
+
+import time
+import psutil
+from typing import Dict, Any, Optional
+from pydantic import BaseModel
+
+
+class HostMemorySnapshot(BaseModel):
+    timestamp: float
+    total_bytes: int
+    available_bytes: int
+    used_bytes: int
+    percent: float
+
+
+class MemoryMonitor:
+    """Monitors host memory utilization."""
+
+    def sample(self) -> HostMemorySnapshot:
+        vm = psutil.virtual_memory()
+        return HostMemorySnapshot(
+            timestamp=time.time(),
+            total_bytes=vm.total,
+            available_bytes=vm.available,
+            used_bytes=vm.used,
+            percent=vm.percent,
+        )
+
+"""GPU resource monitoring with NVML fallback."""
+
+import time
+from typing import Dict, Any, List, Optional
+from pydantic import BaseModel
+
+import warnings
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore", category=FutureWarning)
+    try:
+        import pynvml
+    except (ImportError, Exception):
+        pynvml = None
+
+
+class GPUDeviceSnapshot(BaseModel):
+    device_id: int
+    name: str
+    utilization_percent: float
+    memory_used_mb: float
+    power_watts: Optional[float] = None
+
+
+class GPUSnapshot(BaseModel):
+    timestamp: float
+    devices: List[GPUDeviceSnapshot]
+    is_supported: bool
+    notes: str
+
+
+class GPUMonitor:
+    """Monitors GPU devices when supported, cleanly reporting fallback for integrated GPUs."""
+
+    def __init__(self):
+        self._nvml_available = False
+        if pynvml:
+            try:
+                pynvml.nvmlInit()
+                self._nvml_available = True
+            except Exception:
+                self._nvml_available = False
+
+    def sample(self) -> GPUSnapshot:
+        if not self._nvml_available or not pynvml:
+            return GPUSnapshot(
+                timestamp=time.time(),
+                devices=[],
+                is_supported=False,
+                notes="Integrated graphics or NVML unavailable. GPU power is unallocated.",
+            )
+
+        devices = []
+        try:
+            count = pynvml.nvmlDeviceGetCount()
+            for i in range(count):
+                handle = pynvml.nvmlDeviceGetHandleByIndex(i)
+                name = pynvml.nvmlDeviceGetName(handle)
+                if isinstance(name, bytes):
+                    name = name.decode("utf-8")
+                util = pynvml.nvmlDeviceGetUtilizationRates(handle)
+                mem = pynvml.nvmlDeviceGetMemoryInfo(handle)
+                power = None
+                try:
+                    power = pynvml.nvmlDeviceGetPowerUsage(handle) / 1000.0  # mW to W
+                except Exception:
+                    pass
+                devices.append(
+                    GPUDeviceSnapshot(
+                        device_id=i,
+                        name=name,
+                        utilization_percent=float(util.gpu),
+                        memory_used_mb=round(mem.used / (1024 ** 2), 2),
+                        power_watts=power,
+                    )
+                )
+            return GPUSnapshot(
+                timestamp=time.time(),
+                devices=devices,
+                is_supported=True,
+                notes="Discrete NVIDIA GPU monitored via NVML.",
+            )
+        except Exception as e:
+            return GPUSnapshot(
+                timestamp=time.time(),
+                devices=[],
+                is_supported=False,
+                notes=f"NVML read error: {e}",
+            )
+
+    def close(self):
+        if self._nvml_available and pynvml:
+            try:
+                pynvml.nvmlShutdown()
+            except Exception:
+                pass
+            self._nvml_available = False

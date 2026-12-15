@@ -5,7 +5,7 @@ import psutil
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException
 
-from ...monitoring.hardware_detector import HardwareDetector
+from ...monitoring import HardwareDetector
 from ...api.schemas.schemas import ProcessInfo
 
 router = APIRouter()
