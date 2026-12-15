@@ -1,0 +1,24 @@
+Metric,Value,Unit / Notes
+Session ID,attrib_session_1795932126,
+Task Name,Train ML Model & NumPy Matrix Processing,
+Category,Machine Learning,
+Measurement Engine,codecarbon,
+Duration,9.76,seconds
+Completeness,COMPLETE,
+CPU Model,12th Gen Intel(R) Core(TM) i5-1235U,
+Total RAM,15.679,GB
+Task CPU Time,7.6406,seconds
+Host CPU Time,41.328,seconds
+CPU Attribution Ratio,0.184877,ratio
+Attributed Task Energy (kWh),3.51e-06,kWh
+Attributed Task Energy (Joules),12.636,Joules
+Attributed CO2e (g),0.002486,gCO2e
+Attributed CO2e (kg),2.486e-06,kgCO2e
+Carbon Intensity,708.2,gCO2e/kWh
+Carbon Region,IN,
+,,
+Tracked Process PID,Process Name,CPU Seconds
+17720,python.exe,0.0156s
+11648,python.exe,0.0156s
+17108,python.exe,7.5469s
+7552,python.exe,0.0625s

@@ -1,0 +1,161 @@
+{
+  "session_id": "attrib_session_1795932126",
+  "task_name": "Train ML Model & NumPy Matrix Processing",
+  "category": "Machine Learning",
+  "description": "End-to-end task attribution test across two independent process roots.",
+  "engine_name": "codecarbon",
+  "tracking_mode": "machine",
+  "duration_seconds": 9.76,
+  "hardware_profile": {
+    "operating_system": "Windows",
+    "os_release": "10.0.26300",
+    "python_version": "3.11.18",
+    "codecarbon_version": "3.3.3",
+    "eco2ai_version": "0.3.12",
+    "cpu": {
+      "model": "12th Gen Intel(R) Core(TM) i5-1235U",
+      "manufacturer": "Intel",
+      "physical_cores": 10,
+      "logical_cores": 12,
+      "architecture": "X86_64",
+      "max_frequency_mhz": 1300.0,
+      "tdp_watts": 15.0
+    },
+    "ram": {
+      "total_bytes": 16835268608,
+      "total_gb": 15.679,
+      "available_gb": 3.03
+    },
+    "gpus": [
+      {
+        "device_id": 0,
+        "name": "Intel(R) UHD Graphics",
+        "manufacturer": "Intel",
+        "total_memory_mb": 2048.0,
+        "is_dedicated": false,
+        "driver_version": "32.0.101.5542"
+      }
+    ],
+    "has_dedicated_gpu": false,
+    "energy_interfaces": {
+      "windows_emi_available": true,
+      "intel_rapl_available": false,
+      "nvidia_nvml_available": false,
+      "ram_power_model_available": true,
+      "notes": [
+        "Windows OS detected: Direct MSR RAPL blocked by HVCI; Windows EMI utilized.",
+        "No discrete NVIDIA GPU detected. Integrated graphics power is subsumed under package CPU.",
+        "RAM power estimated via capacity model (~0.375 W/GB or 10W standard)."
+      ]
+    }
+  },
+  "attribution": {
+    "session_id": "attrib_session_1795932126",
+    "engine_name": "codecarbon",
+    "completeness": "COMPLETE",
+    "duration_seconds": 9.76,
+    "task_cpu_time_sec": 7.6406,
+    "host_cpu_time_sec": 41.328,
+    "cpu_attribution_ratio": 0.184877,
+    "components": {
+      "cpu": {
+        "component_name": "cpu",
+        "epistemic_class": "attributed_task_estimate",
+        "raw_source_energy_kwh": 1.8185387778e-05,
+        "allocation_ratio": 0.184877,
+        "attributed_energy_kwh": 3.362e-06,
+        "attribution_method": "Proportional CPU active time share: 7.64s task / 41.33s host",
+        "is_included_in_task_total": true,
+        "notes": "Attributed using codecarbon host energy reading."
+      },
+      "ram": {
+        "component_name": "ram",
+        "epistemic_class": "attributed_task_estimate",
+        "raw_source_energy_kwh": 1.785105555555775e-05,
+        "allocation_ratio": 0.008274,
+        "attributed_energy_kwh": 1.48e-07,
+        "attribution_method": "Memory capacity share: 132.8 MB / 16055.4 MB",
+        "is_included_in_task_total": true,
+        "notes": "Proportional allocation of codecarbon empirical RAM model."
+      },
+      "gpu": {
+        "component_name": "gpu",
+        "epistemic_class": "unsupported_or_unallocated",
+        "raw_source_energy_kwh": 0.0,
+        "allocation_ratio": 0.0,
+        "attributed_energy_kwh": 0.0,
+        "attribution_method": "Integrated graphics; power subsumed in CPU package",
+        "is_included_in_task_total": false,
+        "notes": "Host uses integrated GPU without standalone energy telemetry."
+      }
+    },
+    "total_attributed_energy_kwh": 3.51e-06,
+    "total_attributed_energy_joules": 12.636,
+    "total_attributed_co2e_g": 0.002486,
+    "total_attributed_co2e_kg": 2.486e-06,
+    "carbon_intensity_g_kwh": 708.2,
+    "carbon_region": "IN",
+    "warnings": [
+      "Host utilizes integrated graphics; standalone GPU power is unallocated."
+    ]
+  },
+  "tracked_processes": [
+    {
+      "pid": 17720,
+      "ppid": 18272,
+      "name": "python.exe",
+      "is_root": true,
+      "status": "exited",
+      "total_cpu_sec": 0.0156,
+      "peak_rss_mb": 5.02
+    },
+    {
+      "pid": 11648,
+      "ppid": 18272,
+      "name": "python.exe",
+      "is_root": true,
+      "status": "exited",
+      "total_cpu_sec": 0.0156,
+      "peak_rss_mb": 5.02
+    },
+    {
+      "pid": 17108,
+      "ppid": 17720,
+      "name": "python.exe",
+      "is_root": false,
+      "status": "exited",
+      "total_cpu_sec": 7.5469,
+      "peak_rss_mb": 144.43
+    },
+    {
+      "pid": 7552,
+      "ppid": 11648,
+      "name": "python.exe",
+      "is_root": false,
+      "status": "exited",
+      "total_cpu_sec": 0.0625,
+      "peak_rss_mb": 9.65
+    }
+  ],
+  "raw_engine_result": {
+    "engine_name": "codecarbon",
+    "session_id": "attrib_session_1795932126",
+    "tracking_mode": "machine",
+    "duration_seconds": 9.76,
+    "cpu_energy_kwh": 1.8185387778e-05,
+    "ram_energy_kwh": 1.785105555555775e-05,
+    "gpu_energy_kwh": 0.0,
+    "total_energy_kwh": 3.603644333355775e-05,
+    "co2_emissions_kg": 2.4149101771117052e-05,
+    "raw_output_file": "D:\\GreenGauge\\backend\\results\\codecarbon\\codecarbon_attrib_session_1795932126.csv",
+    "hardware_notes": "CodeCarbon on Windows EMI / RAPL",
+    "provenance_details": {
+      "country_name": "India",
+      "country_iso_code": "IND",
+      "region": "west bengal",
+      "cpu_model": "12th Gen Intel(R) Core(TM) i5-1235U",
+      "gpu_model": "nan",
+      "ram_total_size": 15.679065704345703
+    }
+  }
+}

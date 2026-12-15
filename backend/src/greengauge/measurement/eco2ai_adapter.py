@@ -82,11 +82,14 @@ class Eco2AIAdapter(BaseMeasurementAdapter):
         # In eco2ai, cpu_processes="all" tracks whole machine, "current" tracks only current process
         cpu_proc_mode = "current" if tracking_mode == "process" else "all"
 
+        # Enforce minimum measure_period of 5s to prevent APScheduler job congestion on Windows
+        effective_period = max(measure_period_sec, 5)
+
         self._tracker = eco2ai.Tracker(
             project_name=project_name,
             experiment_description=f"session_{session_id}",
             file_name=str(self._output_file),
-            measure_period=measure_period_sec,
+            measure_period=effective_period,
             alpha_2_code=alpha_2_code,
             cpu_processes=cpu_proc_mode,
             ignore_warnings=True,
@@ -99,6 +102,16 @@ class Eco2AIAdapter(BaseMeasurementAdapter):
             raise RuntimeError("Cannot stop eco2AI: Tracker is not running.")
 
         try:
+            # Shutdown scheduler non-blocking to prevent APScheduler shutdown hang
+            if hasattr(self._tracker, "_scheduler") and self._tracker._scheduler.running:
+                try:
+                    self._tracker._scheduler.remove_all_jobs()
+                except Exception:
+                    pass
+                try:
+                    self._tracker._scheduler.shutdown(wait=False)
+                except Exception:
+                    pass
             self._tracker.stop()
         except Exception:
             pass
