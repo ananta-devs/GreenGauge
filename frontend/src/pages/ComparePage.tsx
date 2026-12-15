@@ -38,7 +38,7 @@ export const ComparePage: React.FC<ComparePageProps> = ({
         const data = await api.getSessions(0, 50)
         const completed = data.filter((s) => s.status === 'completed')
         setAllSessions(completed)
-        if (selectedIds.length === 0 && completed.length >= 2) {
+        if (initialSessionIds.length === 0 && completed.length >= 2) {
           setSelectedIds([completed[0].id, completed[1].id])
         }
       } catch (err: any) {
@@ -46,23 +46,21 @@ export const ComparePage: React.FC<ComparePageProps> = ({
       }
     }
     fetchHistory()
-  }, [])
+  }, [initialSessionIds.length])
 
   useEffect(() => {
-    if (selectedIds.length >= 2) {
-      runCompare()
+    if (selectedIds.length < 2) return
+    const runCompare = async () => {
+      try {
+        const res = await api.compareSessions(selectedIds)
+        setComparison(res)
+        setError(null)
+      } catch (err: any) {
+        setError(err.message)
+      }
     }
+    runCompare()
   }, [selectedIds])
-
-  const runCompare = async () => {
-    try {
-      const res = await api.compareSessions(selectedIds)
-      setComparison(res)
-      setError(null)
-    } catch (err: any) {
-      setError(err.message)
-    }
-  }
 
   const toggleSession = (id: string) => {
     setSelectedIds((prev) =>
