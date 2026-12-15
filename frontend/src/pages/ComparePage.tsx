@@ -79,36 +79,36 @@ export const ComparePage: React.FC<ComparePageProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
         <div>
           <button
             onClick={onBackToHistory}
-            className="flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition mb-2 cursor-pointer"
+            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-900 transition mb-2 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to History</span>
           </button>
-          <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
-            <GitCompare className="w-5 h-5 text-emerald-400" />
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+            <GitCompare className="w-5 h-5 text-emerald-700" />
             <span>Workload Energy & Carbon Comparison</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-slate-500 mt-1">
             Compare environmental footprints across different algorithms, model sizes, or code optimizations.
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-lg bg-rose-950/40 border border-rose-800/50 text-rose-300 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-rose-400" />
+        <div className="p-3.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-rose-700" />
           <span>{error}</span>
         </div>
       )}
 
       {/* Session Multi-Selector */}
-      <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800 space-y-3">
+      <div className="p-4 rounded-md bg-white border border-slate-200 space-y-3">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-slate-300">
+          <span className="font-semibold text-slate-700">
             Select Sessions to Compare (Minimum 2):
           </span>
           <span className="text-slate-500 font-mono">
@@ -123,11 +123,11 @@ export const ComparePage: React.FC<ComparePageProps> = ({
               <button
                 key={s.id}
                 onClick={() => toggleSession(s.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer flex items-center gap-2 ${
-                  active
-                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
-                }`}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium border transition cursor-pointer flex items-center gap-2 ${
+ active
+ ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-700'
+ :'bg-white border-slate-200 text-slate-500 hover:border-slate-300'
+ }`}
               >
                 <span>{s.task_name || 'Workload'}</span>
                 <span className="text-[10px] uppercase text-slate-500 font-mono">({s.measurement_engine})</span>
@@ -139,15 +139,15 @@ export const ComparePage: React.FC<ComparePageProps> = ({
 
       {/* Recommendation Card */}
       {comparison?.recommendation && (
-        <div className="p-5 rounded-xl bg-gradient-to-r from-emerald-950/50 to-slate-900 border border-emerald-500/30 flex items-start gap-3.5 shadow-md">
-          <div className="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0 text-emerald-400">
+        <div className="p-5 rounded-md bg-emerald-50 border border-emerald-500/30 flex items-start gap-3.5">
+          <div className="w-9 h-9 rounded-md bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center shrink-0 text-emerald-700">
             <Lightbulb className="w-5 h-5" />
           </div>
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-700">
               Green Computing Recommendation
             </h4>
-            <p className="text-sm text-slate-200 mt-1 font-medium leading-relaxed">
+            <p className="text-sm text-slate-800 mt-1 font-medium leading-relaxed">
               {comparison.recommendation}
             </p>
           </div>
@@ -156,9 +156,9 @@ export const ComparePage: React.FC<ComparePageProps> = ({
 
       {/* Visual Chart */}
       {chartData.length > 0 && (
-        <div className="p-5 rounded-xl bg-slate-900/50 border border-slate-800 space-y-4">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <Zap className="w-4 h-4 text-emerald-400" />
+        <div className="p-5 rounded-md bg-white border border-slate-200 space-y-4">
+          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <Zap className="w-4 h-4 text-emerald-700" />
             <span>Comparative Task Energy & Emissions</span>
           </h3>
 
@@ -168,10 +168,10 @@ export const ComparePage: React.FC<ComparePageProps> = ({
                 <XAxis dataKey="name" stroke="#64748b" fontSize={11} tickLine={false} />
                 <YAxis stroke="#64748b" fontSize={11} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px' }}
-                  labelStyle={{ color: '#e2e8f0', fontWeight: 'bold' }}
+                  contentStyle={{ backgroundColor:'#ffffff', borderColor:'#e2e8f0', borderRadius:'8px' }}
+                  labelStyle={{ color:'#0f172a', fontWeight:'bold' }}
                 />
-                <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
+                <Legend wrapperStyle={{ fontSize:'11px', paddingTop:'10px' }} />
                 <Bar dataKey="energy_mwh" name="Energy (mWh)" fill="#10b981" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="co2e_mg" name="CO₂e (mg)" fill="#06b6d4" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -182,11 +182,11 @@ export const ComparePage: React.FC<ComparePageProps> = ({
 
       {/* Side-by-Side Comparison Table */}
       {comparison && comparison.sessions.length > 0 && (
-        <div className="p-5 rounded-xl bg-slate-900/50 border border-slate-800 space-y-3">
-          <h3 className="text-sm font-bold text-white">Workload Comparison Details</h3>
-          <div className="overflow-x-auto border border-slate-800 rounded-lg bg-slate-950">
+        <div className="p-5 rounded-md bg-white border border-slate-200 space-y-3">
+          <h3 className="text-sm font-bold text-slate-900">Workload Comparison Details</h3>
+          <div className="overflow-x-auto border border-slate-200 rounded-md bg-white">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-900 border-b border-slate-800 text-slate-400 text-[11px]">
+              <thead className="bg-white border-b border-slate-200 text-slate-500 text-[11px]">
                 <tr>
                   <th className="py-2.5 px-3">Task Name</th>
                   <th className="py-2.5 px-3">Category</th>
@@ -197,24 +197,24 @@ export const ComparePage: React.FC<ComparePageProps> = ({
                   <th className="py-2.5 px-3">CPU Share</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-mono">
+              <tbody className="divide-y divide-slate-200 font-mono">
                 {comparison.sessions.map((s) => (
-                  <tr key={s.session_id} className="hover:bg-slate-800/30 transition">
-                    <td className="py-2.5 px-3 font-sans font-medium text-slate-200">
+                  <tr key={s.session_id} className="hover:bg-slate-100/30 transition">
+                    <td className="py-2.5 px-3 font-sans font-medium text-slate-800">
                       {s.task_name}
                     </td>
-                    <td className="py-2.5 px-3 font-sans text-slate-400">{s.category}</td>
-                    <td className="py-2.5 px-3 uppercase text-[10px] text-slate-400">
+                    <td className="py-2.5 px-3 font-sans text-slate-500">{s.category}</td>
+                    <td className="py-2.5 px-3 uppercase text-[10px] text-slate-500">
                       {s.measurement_engine}
                     </td>
-                    <td className="py-2.5 px-3 text-slate-300">{s.duration_seconds.toFixed(2)}s</td>
-                    <td className="py-2.5 px-3 text-emerald-400 font-semibold">
+                    <td className="py-2.5 px-3 text-slate-700">{s.duration_seconds.toFixed(2)}s</td>
+                    <td className="py-2.5 px-3 text-emerald-700 font-semibold">
                       {(s.attributed_energy_kwh * 1000).toFixed(4)} mWh
                     </td>
-                    <td className="py-2.5 px-3 text-teal-400 font-semibold">
+                    <td className="py-2.5 px-3 text-teal-700 font-semibold">
                       {(s.attributed_co2e_g * 1000).toFixed(3)} mg
                     </td>
-                    <td className="py-2.5 px-3 text-slate-300">
+                    <td className="py-2.5 px-3 text-slate-700">
                       {(s.cpu_share * 100).toFixed(1)}%
                     </td>
                   </tr>

@@ -77,22 +77,22 @@ export const ActiveTrackingPage: React.FC<ActiveTrackingPageProps> = ({
   const formatTimer = (totalSeconds = 0) => {
     const mins = Math.floor(totalSeconds / 60)
     const secs = Math.floor(totalSeconds % 60)
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+    return`${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
   }
 
   if (!sessionId && (!liveStatus || liveStatus.status !== 'running')) {
     return (
-      <div className="p-12 text-center rounded-xl bg-slate-900/50 border border-slate-800 space-y-4">
-        <div className="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center mx-auto text-slate-500">
+      <div className="p-12 text-center rounded-md bg-white border border-slate-200 space-y-4">
+        <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-500">
           <Activity className="w-6 h-6" />
         </div>
-        <h2 className="text-lg font-bold text-white">No Tracking Session Currently Active</h2>
-        <p className="text-xs text-slate-400 max-w-md mx-auto">
+        <h2 className="text-lg font-bold text-slate-900">No Tracking Session Currently Active</h2>
+        <p className="text-xs text-slate-500 max-w-md mx-auto">
           Start a new measurement session by selecting root processes in the Tasks configuration tab.
         </p>
         <button
           onClick={() => onNavigateTab('tasks')}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-emerald-100 hover:bg-emerald-200 border border-emerald-200 text-emerald-800 text-xs font-semibold cursor-pointer"
         >
           <span>Go to Tasks & Tracking</span>
           <ArrowRight className="w-4 h-4" />
@@ -104,21 +104,21 @@ export const ActiveTrackingPage: React.FC<ActiveTrackingPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner with prominent Stop button */}
-      <div className="p-6 rounded-xl bg-gradient-to-r from-emerald-950/70 via-slate-900 to-slate-900 border border-emerald-500/40 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="p-6 rounded-md bg-emerald-50 border border-emerald-500/40 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="relative flex h-3 w-3">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
             </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
               Live Workload Telemetry Active
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             {liveStatus?.task_name || 'Active Computing Task'}
           </h1>
-          <p className="text-xs text-slate-400 font-mono">
+          <p className="text-xs text-slate-500 font-mono">
             Session ID: {liveStatus?.session_id}
           </p>
         </div>
@@ -126,16 +126,16 @@ export const ActiveTrackingPage: React.FC<ActiveTrackingPageProps> = ({
         <button
           onClick={handleStop}
           disabled={stopping}
-          className="flex items-center gap-2.5 px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition shadow-lg shadow-rose-950/50 cursor-pointer disabled:opacity-50"
+          className="flex items-center gap-2.5 px-6 py-3 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition shadow-rose-950/50 cursor-pointer disabled:opacity-50"
         >
           <StopCircle className="w-5 h-5 fill-white/20" />
-          <span>{stopping ? 'Finalizing Telemetry...' : 'Stop Tracking & Generate Report'}</span>
+          <span>{stopping ? 'Finalizing Telemetry...' :'Stop Tracking & Generate Report'}</span>
         </button>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-lg bg-rose-950/40 border border-rose-800/50 text-rose-300 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 text-rose-400" />
+        <div className="p-3.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-rose-700" />
           <span>{error}</span>
         </div>
       )}
@@ -143,16 +143,16 @@ export const ActiveTrackingPage: React.FC<ActiveTrackingPageProps> = ({
       {/* Live Metrics Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Elapsed Duration */}
-        <div className="p-5 rounded-xl bg-slate-900/50 border border-slate-800">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="p-5 rounded-md bg-white border border-slate-200">
+          <div className="flex items-center justify-between text-xs text-slate-500">
             <span>ELAPSED RUNTIME</span>
-            <Clock className="w-4 h-4 text-emerald-400" />
+            <Clock className="w-4 h-4 text-emerald-700" />
           </div>
           <div className="mt-3">
-            <span className="text-3xl font-bold font-mono text-white">
+            <span className="text-3xl font-bold font-mono text-slate-900">
               {formatTimer(liveStatus?.elapsed_seconds)}
             </span>
-            <span className="text-xs text-slate-400 ml-2">
+            <span className="text-xs text-slate-500 ml-2">
               ({liveStatus?.elapsed_seconds?.toFixed(1)}s)
             </span>
           </div>
@@ -160,13 +160,13 @@ export const ActiveTrackingPage: React.FC<ActiveTrackingPageProps> = ({
         </div>
 
         {/* Task CPU Share */}
-        <div className="p-5 rounded-xl bg-slate-900/50 border border-slate-800">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="p-5 rounded-md bg-white border border-slate-200">
+          <div className="flex items-center justify-between text-xs text-slate-500">
             <span>TASK CPU TIME SHARE</span>
-            <Cpu className="w-4 h-4 text-teal-400" />
+            <Cpu className="w-4 h-4 text-teal-700" />
           </div>
           <div className="mt-3">
-            <span className="text-3xl font-bold font-mono text-emerald-400">
+            <span className="text-3xl font-bold font-mono text-emerald-700">
               {((liveStatus?.task_cpu_share || 0) * 100).toFixed(1)}%
             </span>
           </div>
@@ -176,31 +176,31 @@ export const ActiveTrackingPage: React.FC<ActiveTrackingPageProps> = ({
         </div>
 
         {/* Task Memory Usage */}
-        <div className="p-5 rounded-xl bg-slate-900/50 border border-slate-800">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="p-5 rounded-md bg-white border border-slate-200">
+          <div className="flex items-center justify-between text-xs text-slate-500">
             <span>AGGREGATE TASK RAM</span>
-            <Database className="w-4 h-4 text-indigo-400" />
+            <Database className="w-4 h-4 text-indigo-700" />
           </div>
           <div className="mt-3">
-            <span className="text-3xl font-bold font-mono text-white">
+            <span className="text-3xl font-bold font-mono text-slate-900">
               {liveStatus?.task_rss_mb?.toFixed(1) || '0.0'}
             </span>
-            <span className="text-xs text-slate-400 ml-1.5 font-sans">MB RSS</span>
+            <span className="text-xs text-slate-500 ml-1.5 font-sans">MB RSS</span>
           </div>
           <p className="text-[11px] text-slate-500 mt-2">Sum of tracked roots + descendants</p>
         </div>
 
         {/* Tracked Process Count */}
-        <div className="p-5 rounded-xl bg-slate-900/50 border border-slate-800">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="p-5 rounded-md bg-white border border-slate-200">
+          <div className="flex items-center justify-between text-xs text-slate-500">
             <span>TRACKED PROCESS GROUP</span>
-            <Layers className="w-4 h-4 text-amber-400" />
+            <Layers className="w-4 h-4 text-amber-700" />
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-bold font-mono text-white">
+            <span className="text-3xl font-bold font-mono text-slate-900">
               {liveStatus?.active_process_count || 0}
             </span>
-            <span className="text-xs text-slate-400 font-sans">
+            <span className="text-xs text-slate-500 font-sans">
               active / {liveStatus?.total_member_count || 0} total
             </span>
           </div>
@@ -209,22 +209,22 @@ export const ActiveTrackingPage: React.FC<ActiveTrackingPageProps> = ({
       </div>
 
       {/* Engine & Transparency Notice */}
-      <div className="p-5 rounded-xl bg-slate-900/40 border border-slate-800 space-y-3">
-        <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-          <Globe className="w-4 h-4 text-emerald-400" />
+      <div className="p-5 rounded-md bg-white border border-slate-200 space-y-3">
+        <h3 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
+          <Globe className="w-4 h-4 text-emerald-700" />
           <span>Active Measurement Methodology & Carbon Grid</span>
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-            <span className="text-slate-400 block text-[11px]">Primary Engine:</span>
-            <span className="font-semibold text-white uppercase">{liveStatus?.measurement_engine}</span>
+          <div className="p-3 rounded-md bg-white border border-slate-200">
+            <span className="text-slate-500 block text-[11px]">Primary Engine:</span>
+            <span className="font-semibold text-slate-900 uppercase">{liveStatus?.measurement_engine}</span>
             <p className="text-[11px] text-slate-500 mt-1">
               Final task-attributed energy is computed upon session completion using proportional CPU time allocation.
             </p>
           </div>
-          <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-            <span className="text-slate-400 block text-[11px]">Grid Carbon Region:</span>
-            <span className="font-semibold text-white">{liveStatus?.carbon_region || 'IN'}</span>
+          <div className="p-3 rounded-md bg-white border border-slate-200">
+            <span className="text-slate-500 block text-[11px]">Grid Carbon Region:</span>
+            <span className="font-semibold text-slate-900">{liveStatus?.carbon_region || 'IN'}</span>
             <p className="text-[11px] text-slate-500 mt-1">
               Regional average grid factor will convert final electrical energy into grams of CO₂-equivalent.
             </p>
