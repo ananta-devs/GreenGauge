@@ -1,13 +1,18 @@
 """GreenGauge FastAPI application – local-first, localhost-only energy tracking service."""
 
 from __future__ import annotations
+import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from .storage.database import init_db
 from .api.routes import system, tasks, sessions, analytics
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -24,8 +29,8 @@ async def lifespan(app: FastAPI):
                 s.status = "failed"
             if orphaned:
                 db.commit()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed to clean up orphaned running sessions: %s", exc)
     yield
 
 
@@ -62,9 +67,6 @@ app.include_router(sessions.router, prefix="/api")
 app.include_router(analytics.router, prefix="/api")
 
 # Mount frontend production build if available
-import os
-from fastapi.staticfiles import StaticFiles
-
 frontend_dist = os.path.abspath(
     os.path.join(os.path.dirname(__file__), "../../../frontend/dist")
 )

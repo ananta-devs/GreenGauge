@@ -1,7 +1,7 @@
 """Configuration management for GreenGauge."""
 
 from pathlib import Path
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 # Base directories
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
@@ -11,9 +11,6 @@ RAW_RESULTS_DIR = RESULTS_DIR / "raw"
 CODECARBON_DIR = RESULTS_DIR / "codecarbon"
 ECO2AI_DIR = RESULTS_DIR / "eco2ai"
 REPORTS_DIR = RESULTS_DIR / "reports"
-
-for directory in [RESULTS_DIR, RAW_RESULTS_DIR, CODECARBON_DIR, ECO2AI_DIR, REPORTS_DIR]:
-    directory.mkdir(parents=True, exist_ok=True)
 
 
 class GreenGaugeConfig(BaseModel):
